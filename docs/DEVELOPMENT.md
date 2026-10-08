@@ -126,32 +126,38 @@ Redirect URLs에서 기존 `localhost` 항목은 지우지 않는다. 로컬 개
 
 Play 스토어 앱은 배포 사이트를 Chrome으로 띄우는 TWA로 만든다. 웹에 배포하면 앱에도 바로 반영되므로 화면 수정마다 스토어 심사를 다시 받지 않는다. 앱 패키지(AAB)는 PWABuilder나 Bubblewrap으로 `https://triplo.pages.dev/manifest.webmanifest`에서 만든다.
 
+패키지 이름은 `dev.pages.triplo.twa`로 정했다(2026-10-08). Play에 한 번 올리면 바꿀 수 없다.
+
 저장소에 준비된 것:
 
 - 매니페스트 PNG 아이콘: `app/public/icons/app-icon-192.png`·`app-icon-512.png`(둥근 모서리)와 `app-icon-maskable-512.png`(꽉 찬 사각형, 글자는 안전 영역 안). `brand/triplo-app-icon.svg`에서 만들었다. 둥근 SVG를 maskable로 쓰면 안드로이드가 자를 때 모서리가 비어 maskable은 PNG로 바꿨다.
+- 매니페스트 `id`: `/trips`. 값이 없을 때 쓰이던 `start_url`과 같아 이미 설치한 웹앱의 정체성은 바뀌지 않는다.
+- `assetlinks.json` 응답 헤더: `app/public/_headers`에서 `application/json`으로 내보낸다. 파일이 없으면 모든 경로를 `index.html`로 넘기는 규칙 때문에 HTML이 응답된다(2026-10-08 운영 주소에서 확인).
 - 스토어 등록 이미지: `store/out/`(아이콘 512, 피처 그래픽 1024×500, 휴대폰 스크린숏 1080×1920).
 - 개인정보처리방침·계정 삭제 안내 URL: `https://triplo.pages.dev/account/privacy`. 로그인 없이 열리고 탈퇴 방법과 삭제 범위를 적고 있다. 앱 안 탈퇴는 내 정보 > 회원탈퇴다.
 
-사람이 해야 할 것(아직 안 함):
+진행 순서(사용자 결정, 비공개 테스트 테스터 모집은 마지막에 외주로 진행):
 
 1. Play Console 개발자 계정을 만든다. 개인 계정은 비공개 테스트(테스터 12명, 14일)를 거쳐야 프로덕션을 신청할 수 있다. 수치는 진행할 때 Play Console 기준으로 다시 확인한다.
-2. AAB를 만들고 서명 키(`.keystore`)와 비밀번호를 저장소 밖에 보관한다. 키를 커밋하지 않는다.
-3. Play Console > 앱 무결성 > 앱 서명에서 **앱 서명 키**의 SHA-256 지문을 받아 `app/public/.well-known/assetlinks.json`을 만든다. 로컬 설치 시험에는 업로드 키 지문도 함께 넣는다. 지문 없이 빈 파일을 배포하지 않는다.
+2. PWABuilder에서 패키지 이름 `dev.pages.triplo.twa`로 AAB를 만든다. 서명 키(`.keystore`)·비밀번호·`signing-key-info.txt`는 저장소 밖에 보관하고 커밋하지 않는다.
+3. Play Console에 앱을 만들고 AAB를 비공개 테스트 트랙에 올린다.
+4. Play Console > 앱 무결성 > 앱 서명에서 **앱 서명 키**의 SHA-256 지문을 받아 `app/public/.well-known/assetlinks.json`을 만든다. 로컬 설치 시험에는 업로드 키 지문도 함께 넣는다. 지문 없이 빈 파일을 배포하지 않는다.
 
 ```json
 [{
   "relation": ["delegate_permission/common.handle_all_urls"],
   "target": {
     "namespace": "android_app",
-    "package_name": "<AAB를 만들 때 정한 패키지 이름>",
-    "sha256_cert_fingerprints": ["<앱 서명 키 SHA-256>"]
+    "package_name": "dev.pages.triplo.twa",
+    "sha256_cert_fingerprints": ["<앱 서명 키 SHA-256>", "<업로드 키 SHA-256>"]
   }
 }]
 ```
 
-4. 배포 후 `https://triplo.pages.dev/.well-known/assetlinks.json`이 JSON으로 열리는지 확인한다. Angular 빌드는 `public/.well-known/`을 산출물에 복사한다(2026-10-06 빌드로 확인). 이 파일이 맞지 않으면 앱 위에 주소창이 보인다.
-5. 스토어 등록 정보, 데이터 보안 양식(위치·영수증 사진·계정 정보, Gemini 전송), 콘텐츠 등급, 심사용 테스트 계정을 입력한다.
-6. 실제 기기에서 구글·카카오 로그인과 알림 권한 요청을 확인한다.
+5. 웹을 배포하고 `https://triplo.pages.dev/.well-known/assetlinks.json`이 JSON으로 열리는지 확인한다. Angular 빌드는 `public/.well-known/`을 산출물에 복사한다(2026-10-06 빌드로 확인). 이 파일이 맞지 않으면 앱 위에 주소창이 보인다.
+6. 스토어 등록 정보, 데이터 보안 양식(위치·영수증 사진·계정 정보, Gemini 전송), 콘텐츠 등급, 심사용 테스트 계정을 입력한다.
+7. 실제 기기에서 구글·카카오 로그인과 알림 권한 요청을 확인한다.
+8. 테스터 12명을 모아 비공개 테스트를 14일 진행한 뒤 프로덕션을 신청한다.
 
 ## 검증 기준
 
