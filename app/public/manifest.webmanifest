@@ -4,6 +4,7 @@
   "description": "국내 자유여행 일정을 만들고 같은 기기에서 이어서 편집합니다.",
   "lang": "ko",
   "dir": "ltr",
+  "id": "/trips",
   "start_url": "/trips",
   "scope": "/",
   "display": "standalone",
