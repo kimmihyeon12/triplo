@@ -1,0 +1,2199 @@
+openapi: 3.1.0
+info:
+  title: Travel Companion API
+  version: 1.0.0
+  description: 2026-09-30 저장소 코드·누적 마이그레이션 기준. Edge Function과 public 스키마에서 authenticated가 실행 가능한 RPC(명시 GRANT 및
+    PUBLIC 기본 권한)를 문서화한다. 실제 배포·원격 응답은 재검증하지 않았다. SQLSTATE와 HTTP 상태 코드는 별개다. 자동 검사는 목록·서명을 비교하며 중첩 JSON 계약의
+    동치까지 보장하지 않는다.
+servers:
+  - url: http://127.0.0.1:54321
+    description: 로컬 Supabase 기본 주소 예시. 문서 서버는 API를 실행하지 않는다.
+security:
+  - ApiKey: []
+    BearerAuth: []
+tags:
+  - name: Edge Functions
+  - name: 여행 RPC
+  - name: 정산 RPC
+  - name: 초대 RPC
+  - name: 권한 보조 RPC
+paths:
+  /rest/v1/rpc/add_ledger_person:
+    post:
+      tags:
+        - 정산 RPC
+      operationId: add_ledger_person
+      summary: 정산 참여자 추가·이름 변경
+      description: 여행 멤버. 같은 (trip_id,id)는 이름을 갱신한다.
+      x-rpc-signatures:
+        - public.add_ledger_person(text,jsonb)
+      x-sqlstate-errors:
+        "28000": authentication_required — 비로그인
+        P0404: not_found — 접근 불가 또는 대상 없음
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                p_trip_id:
+                  type: string
+                p_person:
+                  $ref: "#/components/schemas/Person"
+              required:
+                - p_trip_id
+                - p_person
+      responses:
+        2XX:
+          description: SQL returns void. 별도 업무 데이터 없음. 게이트웨이의 실제 성공 상태·본문은 원격 미검증.
+        default:
+          description: PostgREST 오류. SQLSTATE와 HTTP 상태는 별개다. 함수별 업무 오류는 x-sqlstate-errors 참조. FK·CHECK·타입 변환·인증 게이트웨이
+            오류도 발생할 수 있다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RpcError"
+              examples:
+                sqlstate_28000:
+                  summary: authentication_required — 비로그인
+                  value:
+                    code: "28000"
+                    message: authentication_required
+                    details: null
+                    hint: null
+                sqlstate_P0404:
+                  summary: not_found — 접근 불가 또는 대상 없음
+                  value:
+                    code: P0404
+                    message: not_found
+                    details: null
+                    hint: null
+      x-source:
+        - supabase/migrations/20260929000002_ledger_tables.sql
+        - supabase/migrations/20260929000005_trip_members.sql
+  /rest/v1/rpc/add_receipt:
+    post:
+      tags:
+        - 정산 RPC
+      operationId: add_receipt
+      summary: 수령 기록 추가
+      description: 여행 멤버. 서버 잔액 확인·여행별 잠금. 같은 여행의 동일 id는 중복 생성하지 않는다.
+      x-rpc-signatures:
+        - public.add_receipt(text,jsonb)
+      x-sqlstate-errors:
+        "28000": authentication_required — 비로그인
+        P0404: not_found — 접근 불가 또는 대상 없음
+        P0409: receipt_exceeds_balance — 수령액이 잔액을 초과하거나 유효하지 않음
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                p_trip_id:
+                  type: string
+                p_receipt:
+                  $ref: "#/components/schemas/Receipt"
+              required:
+                - p_trip_id
+                - p_receipt
+      responses:
+        2XX:
+          description: SQL returns void. 별도 업무 데이터 없음. 게이트웨이의 실제 성공 상태·본문은 원격 미검증.
+        default:
+          description: PostgREST 오류. SQLSTATE와 HTTP 상태는 별개다. 함수별 업무 오류는 x-sqlstate-errors 참조. FK·CHECK·타입 변환·인증 게이트웨이
+            오류도 발생할 수 있다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RpcError"
+              examples:
+                sqlstate_28000:
+                  summary: authentication_required — 비로그인
+                  value:
+                    code: "28000"
+                    message: authentication_required
+                    details: null
+                    hint: null
+                sqlstate_P0404:
+                  summary: not_found — 접근 불가 또는 대상 없음
+                  value:
+                    code: P0404
+                    message: not_found
+                    details: null
+                    hint: null
+                sqlstate_P0409:
+                  summary: receipt_exceeds_balance — 수령액이 잔액을 초과하거나 유효하지 않음
+                  value:
+                    code: P0409
+                    message: receipt_exceeds_balance
+                    details: null
+                    hint: null
+      x-source:
+        - supabase/migrations/20260929000005_trip_members.sql
+        - supabase/migrations/20260930000000_receipt_balance_guard.sql
+  /rest/v1/rpc/cancel_receipt:
+    post:
+      tags:
+        - 정산 RPC
+      operationId: cancel_receipt
+      summary: 수령 취소
+      description: 여행 멤버. 취소 사유를 기록한다. 빈 사유는 테이블 CHECK 제약으로 거절한다.
+      x-rpc-signatures:
+        - public.cancel_receipt(text,text,text)
+      x-sqlstate-errors:
+        "28000": authentication_required — 비로그인
+        P0404: not_found — 접근 불가 또는 대상 없음
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                p_trip_id:
+                  type: string
+                p_receipt_id:
+                  type: string
+                p_reason:
+                  type: string
+              required:
+                - p_trip_id
+                - p_receipt_id
+                - p_reason
+      responses:
+        2XX:
+          description: SQL returns void. 별도 업무 데이터 없음. 게이트웨이의 실제 성공 상태·본문은 원격 미검증.
+        default:
+          description: PostgREST 오류. SQLSTATE와 HTTP 상태는 별개다. 함수별 업무 오류는 x-sqlstate-errors 참조. FK·CHECK·타입 변환·인증 게이트웨이
+            오류도 발생할 수 있다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RpcError"
+              examples:
+                sqlstate_28000:
+                  summary: authentication_required — 비로그인
+                  value:
+                    code: "28000"
+                    message: authentication_required
+                    details: null
+                    hint: null
+                sqlstate_P0404:
+                  summary: not_found — 접근 불가 또는 대상 없음
+                  value:
+                    code: P0404
+                    message: not_found
+                    details: null
+                    hint: null
+      x-source:
+        - supabase/migrations/20260929000002_ledger_tables.sql
+        - supabase/migrations/20260929000005_trip_members.sql
+  /rest/v1/rpc/create_trip_invite:
+    post:
+      tags:
+        - 초대 RPC
+      operationId: create_trip_invite
+      summary: 초대 코드 발급
+      description: 소유자. 8자 코드, 7일 만료. DB에는 해시만 저장한다.
+      x-rpc-signatures:
+        - public.create_trip_invite(text)
+      x-sqlstate-errors:
+        "28000": authentication_required — 비로그인
+        P0404: not_found — 접근 불가 또는 대상 없음
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                p_trip_id:
+                  type: string
+              required:
+                - p_trip_id
+      responses:
+        "200":
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: string
+        default:
+          description: PostgREST 오류. SQLSTATE와 HTTP 상태는 별개다. 함수별 업무 오류는 x-sqlstate-errors 참조. FK·CHECK·타입 변환·인증 게이트웨이
+            오류도 발생할 수 있다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RpcError"
+              examples:
+                sqlstate_28000:
+                  summary: authentication_required — 비로그인
+                  value:
+                    code: "28000"
+                    message: authentication_required
+                    details: null
+                    hint: null
+                sqlstate_P0404:
+                  summary: not_found — 접근 불가 또는 대상 없음
+                  value:
+                    code: P0404
+                    message: not_found
+                    details: null
+                    hint: null
+      x-source:
+        - supabase/migrations/20260929000005_trip_members.sql
+  /rest/v1/rpc/delete_expense:
+    post:
+      tags:
+        - 정산 RPC
+      operationId: delete_expense
+      summary: 지출 삭제
+      description: 여행 멤버. 개인 지출은 작성자만 삭제한다. 기준 버전 확인.
+      x-rpc-signatures:
+        - public.delete_expense(text,text,int4)
+      x-sqlstate-errors:
+        "28000": authentication_required — 비로그인
+        P0404: not_found — 접근 불가 또는 대상 없음
+        P0409: conflict — 편집 기준 버전 충돌
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                p_trip_id:
+                  type: string
+                p_expense_id:
+                  type: string
+                p_base_version:
+                  type: integer
+                  description: 신규 0, 수정·삭제는 마지막 조회한 서버 버전
+              required:
+                - p_trip_id
+                - p_expense_id
+                - p_base_version
+      responses:
+        2XX:
+          description: SQL returns void. 별도 업무 데이터 없음. 게이트웨이의 실제 성공 상태·본문은 원격 미검증.
+        default:
+          description: PostgREST 오류. SQLSTATE와 HTTP 상태는 별개다. 함수별 업무 오류는 x-sqlstate-errors 참조. FK·CHECK·타입 변환·인증 게이트웨이
+            오류도 발생할 수 있다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RpcError"
+              examples:
+                sqlstate_28000:
+                  summary: authentication_required — 비로그인
+                  value:
+                    code: "28000"
+                    message: authentication_required
+                    details: null
+                    hint: null
+                sqlstate_P0404:
+                  summary: not_found — 접근 불가 또는 대상 없음
+                  value:
+                    code: P0404
+                    message: not_found
+                    details: null
+                    hint: null
+                sqlstate_P0409:
+                  summary: conflict — 편집 기준 버전 충돌
+                  value:
+                    code: P0409
+                    message: conflict
+                    details: null
+                    hint: null
+      x-source:
+        - supabase/migrations/20260929000005_trip_members.sql
+  /rest/v1/rpc/delete_trip:
+    post:
+      tags:
+        - 여행 RPC
+      operationId: delete_trip
+      summary: 여행 삭제
+      description: 소유자. 종속 테이블 cascade 삭제.
+      x-rpc-signatures:
+        - public.delete_trip(text)
+      x-sqlstate-errors:
+        "28000": authentication_required — 비로그인
+        P0404: not_found — 접근 불가 또는 대상 없음
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                p_trip_id:
+                  type: string
+              required:
+                - p_trip_id
+      responses:
+        2XX:
+          description: SQL returns void. 별도 업무 데이터 없음. 게이트웨이의 실제 성공 상태·본문은 원격 미검증.
+        default:
+          description: PostgREST 오류. SQLSTATE와 HTTP 상태는 별개다. 함수별 업무 오류는 x-sqlstate-errors 참조. FK·CHECK·타입 변환·인증 게이트웨이
+            오류도 발생할 수 있다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RpcError"
+              examples:
+                sqlstate_28000:
+                  summary: authentication_required — 비로그인
+                  value:
+                    code: "28000"
+                    message: authentication_required
+                    details: null
+                    hint: null
+                sqlstate_P0404:
+                  summary: not_found — 접근 불가 또는 대상 없음
+                  value:
+                    code: P0404
+                    message: not_found
+                    details: null
+                    hint: null
+      x-source:
+        - supabase/migrations/20260929000005_trip_members.sql
+  /rest/v1/rpc/is_trip_member:
+    post:
+      tags:
+        - 권한 보조 RPC
+      operationId: is_trip_member
+      summary: 여행 멤버 여부
+      description: 현재 계정의 여행 멤버 여부. 앱 직접 호출과 별개로 authenticated EXECUTE가 부여되어 있다.
+      x-rpc-signatures:
+        - public.is_trip_member(text)
+      x-sqlstate-errors: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                target:
+                  type: string
+              required:
+                - target
+      responses:
+        "200":
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: boolean
+        default:
+          description: PostgREST 오류. SQLSTATE와 HTTP 상태는 별개다. 함수별 업무 오류는 x-sqlstate-errors 참조. FK·CHECK·타입 변환·인증 게이트웨이
+            오류도 발생할 수 있다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RpcError"
+      x-source:
+        - supabase/migrations/20260929000005_trip_members.sql
+  /rest/v1/rpc/is_trip_owner:
+    post:
+      tags:
+        - 권한 보조 RPC
+      operationId: is_trip_owner
+      summary: 여행 소유 여부
+      description: 현재 계정의 소유 여부. authenticated EXECUTE가 부여되어 있다.
+      x-rpc-signatures:
+        - public.is_trip_owner(text)
+      x-sqlstate-errors: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                target:
+                  type: string
+              required:
+                - target
+      responses:
+        "200":
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: boolean
+        default:
+          description: PostgREST 오류. SQLSTATE와 HTTP 상태는 별개다. 함수별 업무 오류는 x-sqlstate-errors 참조. FK·CHECK·타입 변환·인증 게이트웨이
+            오류도 발생할 수 있다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RpcError"
+      x-source:
+        - supabase/migrations/20260929000005_trip_members.sql
+  /rest/v1/rpc/join_trip:
+    post:
+      tags:
+        - 초대 RPC
+      operationId: join_trip
+      summary: 초대 코드로 합류
+      description: 로그인 사용자. editor 합류. 기존 멤버면 멤버 중복 생성 없음.
+      x-rpc-signatures:
+        - public.join_trip(text)
+      x-sqlstate-errors:
+        "28000": authentication_required — 비로그인
+        P0404: invite_invalid — 없는·만료된·취소된 초대
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                p_code:
+                  type: string
+              required:
+                - p_code
+      responses:
+        "200":
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: string
+        default:
+          description: PostgREST 오류. SQLSTATE와 HTTP 상태는 별개다. 함수별 업무 오류는 x-sqlstate-errors 참조. FK·CHECK·타입 변환·인증 게이트웨이
+            오류도 발생할 수 있다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RpcError"
+              examples:
+                sqlstate_28000:
+                  summary: authentication_required — 비로그인
+                  value:
+                    code: "28000"
+                    message: authentication_required
+                    details: null
+                    hint: null
+                sqlstate_P0404:
+                  summary: invite_invalid — 없는·만료된·취소된 초대
+                  value:
+                    code: P0404
+                    message: invite_invalid
+                    details: null
+                    hint: null
+      x-source:
+        - supabase/migrations/20260929000005_trip_members.sql
+  /rest/v1/rpc/leave_trip:
+    post:
+      tags:
+        - 초대 RPC
+      operationId: leave_trip
+      summary: 여행에서 나가기
+      description: 현재 멤버만. 소유자는 owner_cannot_leave로 거절한다.
+      x-rpc-signatures:
+        - public.leave_trip(text)
+      x-sqlstate-errors:
+        P0404: not_found — 접근 불가 또는 대상 없음
+        P0422: owner_cannot_leave — 소유자 탈퇴·자기 제거 거절
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                p_trip_id:
+                  type: string
+              required:
+                - p_trip_id
+      responses:
+        2XX:
+          description: SQL returns void. 별도 업무 데이터 없음. 게이트웨이의 실제 성공 상태·본문은 원격 미검증.
+        default:
+          description: PostgREST 오류. SQLSTATE와 HTTP 상태는 별개다. 함수별 업무 오류는 x-sqlstate-errors 참조. FK·CHECK·타입 변환·인증 게이트웨이
+            오류도 발생할 수 있다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RpcError"
+              examples:
+                sqlstate_P0404:
+                  summary: not_found — 접근 불가 또는 대상 없음
+                  value:
+                    code: P0404
+                    message: not_found
+                    details: null
+                    hint: null
+                sqlstate_P0422:
+                  summary: owner_cannot_leave — 소유자 탈퇴·자기 제거 거절
+                  value:
+                    code: P0422
+                    message: owner_cannot_leave
+                    details: null
+                    hint: null
+      x-source:
+        - supabase/migrations/20260929000005_trip_members.sql
+  /rest/v1/rpc/ledger_guard:
+    post:
+      tags:
+        - 권한 보조 RPC
+      operationId: ledger_guard
+      summary: 정산 접근 검사
+      description: 로그인·여행 멤버 확인. 보조 함수이나 authenticated EXECUTE가 남아 있어 명세에 포함한다.
+      x-rpc-signatures:
+        - public.ledger_guard(text)
+      x-sqlstate-errors:
+        "28000": authentication_required — 비로그인
+        P0404: not_found — 접근 불가 또는 대상 없음
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                p_trip_id:
+                  type: string
+              required:
+                - p_trip_id
+      responses:
+        2XX:
+          description: SQL returns void. 별도 업무 데이터 없음. 게이트웨이의 실제 성공 상태·본문은 원격 미검증.
+        default:
+          description: PostgREST 오류. SQLSTATE와 HTTP 상태는 별개다. 함수별 업무 오류는 x-sqlstate-errors 참조. FK·CHECK·타입 변환·인증 게이트웨이
+            오류도 발생할 수 있다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RpcError"
+              examples:
+                sqlstate_28000:
+                  summary: authentication_required — 비로그인
+                  value:
+                    code: "28000"
+                    message: authentication_required
+                    details: null
+                    hint: null
+                sqlstate_P0404:
+                  summary: not_found — 접근 불가 또는 대상 없음
+                  value:
+                    code: P0404
+                    message: not_found
+                    details: null
+                    hint: null
+      x-source:
+        - supabase/migrations/20260929000005_trip_members.sql
+  /rest/v1/rpc/owns_trip:
+    post:
+      tags:
+        - 권한 보조 RPC
+      operationId: owns_trip
+      summary: 기존 소유 검사
+      description: 초기 마이그레이션의 security invoker 보조 함수. PUBLIC 기본 EXECUTE가 회수되지 않았다. 테이블 권한·RLS도 적용된다.
+      x-rpc-signatures:
+        - public.owns_trip(text)
+      x-sqlstate-errors: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                target:
+                  type: string
+              required:
+                - target
+      responses:
+        "200":
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: boolean
+        default:
+          description: PostgREST 오류. SQLSTATE와 HTTP 상태는 별개다. 함수별 업무 오류는 x-sqlstate-errors 참조. FK·CHECK·타입 변환·인증 게이트웨이
+            오류도 발생할 수 있다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RpcError"
+      x-source:
+        - supabase/migrations/20260917000000_create_trip_tables.sql
+  /rest/v1/rpc/preview_trip_invite:
+    post:
+      tags:
+        - 초대 RPC
+      operationId: preview_trip_invite
+      summary: 초대 미리보기
+      description: anon도 실행 가능. 없는·만료된·취소된 코드는 invite_invalid. 여행 id·주소·메모·금액·가계부 제외.
+      x-rpc-signatures:
+        - public.preview_trip_invite(text)
+      x-sqlstate-errors:
+        P0404: invite_invalid — 없는·만료된·취소된 초대
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                p_code:
+                  type: string
+              required:
+                - p_code
+      responses:
+        "200":
+          description: 성공
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvitePreview"
+        default:
+          description: PostgREST 오류. SQLSTATE와 HTTP 상태는 별개다. 함수별 업무 오류는 x-sqlstate-errors 참조. FK·CHECK·타입 변환·인증 게이트웨이
+            오류도 발생할 수 있다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RpcError"
+              examples:
+                sqlstate_P0404:
+                  summary: invite_invalid — 없는·만료된·취소된 초대
+                  value:
+                    code: P0404
+                    message: invite_invalid
+                    details: null
+                    hint: null
+      security:
+        - ApiKey: []
+      x-source:
+        - supabase/migrations/20260929000005_trip_members.sql
+        - supabase/migrations/20260929000007_preview_my_role.sql
+  /rest/v1/rpc/remove_ledger_person:
+    post:
+      tags:
+        - 정산 RPC
+      operationId: remove_ledger_person
+      summary: 정산 참여자 삭제
+      description: 여행 멤버. self 삭제 거절. 참조 기록이 있으면 FK 오류 23503.
+      x-rpc-signatures:
+        - public.remove_ledger_person(text,text)
+      x-sqlstate-errors:
+        "28000": authentication_required — 비로그인
+        P0404: not_found — 접근 불가 또는 대상 없음
+        P0422: self_required — self 참여자 삭제 거절
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                p_trip_id:
+                  type: string
+                p_person_id:
+                  type: string
+              required:
+                - p_trip_id
+                - p_person_id
+      responses:
+        2XX:
+          description: SQL returns void. 별도 업무 데이터 없음. 게이트웨이의 실제 성공 상태·본문은 원격 미검증.
+        default:
+          description: PostgREST 오류. SQLSTATE와 HTTP 상태는 별개다. 함수별 업무 오류는 x-sqlstate-errors 참조. FK·CHECK·타입 변환·인증 게이트웨이
+            오류도 발생할 수 있다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RpcError"
+              examples:
+                sqlstate_28000:
+                  summary: authentication_required — 비로그인
+                  value:
+                    code: "28000"
+                    message: authentication_required
+                    details: null
+                    hint: null
+                sqlstate_P0404:
+                  summary: not_found — 접근 불가 또는 대상 없음
+                  value:
+                    code: P0404
+                    message: not_found
+                    details: null
+                    hint: null
+                sqlstate_P0422:
+                  summary: self_required — self 참여자 삭제 거절
+                  value:
+                    code: P0422
+                    message: self_required
+                    details: null
+                    hint: null
+      x-source:
+        - supabase/migrations/20260929000003_remove_ledger_person.sql
+        - supabase/migrations/20260929000005_trip_members.sql
+  /rest/v1/rpc/remove_trip_member:
+    post:
+      tags:
+        - 초대 RPC
+      operationId: remove_trip_member
+      summary: 여행 멤버 제거
+      description: 소유자. 자신은 제거할 수 없다.
+      x-rpc-signatures:
+        - public.remove_trip_member(text,uuid)
+      x-sqlstate-errors:
+        P0404: not_found — 접근 불가 또는 대상 없음
+        P0422: owner_cannot_leave — 소유자 탈퇴·자기 제거 거절
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                p_trip_id:
+                  type: string
+                p_user_id:
+                  type: string
+                  format: uuid
+              required:
+                - p_trip_id
+                - p_user_id
+      responses:
+        2XX:
+          description: SQL returns void. 별도 업무 데이터 없음. 게이트웨이의 실제 성공 상태·본문은 원격 미검증.
+        default:
+          description: PostgREST 오류. SQLSTATE와 HTTP 상태는 별개다. 함수별 업무 오류는 x-sqlstate-errors 참조. FK·CHECK·타입 변환·인증 게이트웨이
+            오류도 발생할 수 있다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RpcError"
+              examples:
+                sqlstate_P0404:
+                  summary: not_found — 접근 불가 또는 대상 없음
+                  value:
+                    code: P0404
+                    message: not_found
+                    details: null
+                    hint: null
+                sqlstate_P0422:
+                  summary: owner_cannot_leave — 소유자 탈퇴·자기 제거 거절
+                  value:
+                    code: P0422
+                    message: owner_cannot_leave
+                    details: null
+                    hint: null
+      x-source:
+        - supabase/migrations/20260929000005_trip_members.sql
+  /rest/v1/rpc/revoke_trip_invite:
+    post:
+      tags:
+        - 초대 RPC
+      operationId: revoke_trip_invite
+      summary: 초대 취소
+      description: 소유자. 초대 행 삭제.
+      x-rpc-signatures:
+        - public.revoke_trip_invite(text)
+      x-sqlstate-errors:
+        P0404: not_found — 접근 불가 또는 대상 없음
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                p_trip_id:
+                  type: string
+              required:
+                - p_trip_id
+      responses:
+        2XX:
+          description: SQL returns void. 별도 업무 데이터 없음. 게이트웨이의 실제 성공 상태·본문은 원격 미검증.
+        default:
+          description: PostgREST 오류. SQLSTATE와 HTTP 상태는 별개다. 함수별 업무 오류는 x-sqlstate-errors 참조. FK·CHECK·타입 변환·인증 게이트웨이
+            오류도 발생할 수 있다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RpcError"
+              examples:
+                sqlstate_P0404:
+                  summary: not_found — 접근 불가 또는 대상 없음
+                  value:
+                    code: P0404
+                    message: not_found
+                    details: null
+                    hint: null
+      x-source:
+        - supabase/migrations/20260929000005_trip_members.sql
+  /rest/v1/rpc/save_expense:
+    post:
+      tags:
+        - 정산 RPC
+      operationId: save_expense
+      summary: 지출·분담 저장
+      description: 여행 멤버. 개인 지출 작성자 검사. 공동 분담 합계 일치. 지출과 분담 한 트랜잭션. 신규 기준 버전 0.
+      x-rpc-signatures:
+        - public.save_expense(text,jsonb,int4)
+      x-sqlstate-errors:
+        "28000": authentication_required — 비로그인
+        P0404: not_found — 접근 불가 또는 대상 없음
+        P0409: conflict — 편집 기준 버전 충돌
+        P0422: split_mismatch — 공동 지출 분담 합계 불일치
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                p_trip_id:
+                  type: string
+                p_expense:
+                  $ref: "#/components/schemas/Expense"
+                p_base_version:
+                  type: integer
+                  description: 신규 0, 수정·삭제는 마지막 조회한 서버 버전
+              required:
+                - p_trip_id
+                - p_expense
+                - p_base_version
+      responses:
+        "200":
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: integer
+        default:
+          description: PostgREST 오류. SQLSTATE와 HTTP 상태는 별개다. 함수별 업무 오류는 x-sqlstate-errors 참조. FK·CHECK·타입 변환·인증 게이트웨이
+            오류도 발생할 수 있다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RpcError"
+              examples:
+                sqlstate_28000:
+                  summary: authentication_required — 비로그인
+                  value:
+                    code: "28000"
+                    message: authentication_required
+                    details: null
+                    hint: null
+                sqlstate_P0404:
+                  summary: not_found — 접근 불가 또는 대상 없음
+                  value:
+                    code: P0404
+                    message: not_found
+                    details: null
+                    hint: null
+                sqlstate_P0409:
+                  summary: conflict — 편집 기준 버전 충돌
+                  value:
+                    code: P0409
+                    message: conflict
+                    details: null
+                    hint: null
+                sqlstate_P0422:
+                  summary: split_mismatch — 공동 지출 분담 합계 불일치
+                  value:
+                    code: P0422
+                    message: split_mismatch
+                    details: null
+                    hint: null
+      x-source:
+        - supabase/migrations/20260929000005_trip_members.sql
+  /rest/v1/rpc/save_trip:
+    post:
+      tags:
+        - 여행 RPC
+      operationId: save_trip
+      summary: 여행 전체 저장
+      description: 신규는 로그인 사용자, 기존은 멤버. 신규 기준 버전 0. 여행·지역·일정·숙소 한 트랜잭션.
+      x-rpc-signatures:
+        - public.save_trip(jsonb,int4)
+      x-sqlstate-errors:
+        "28000": authentication_required — 비로그인
+        P0404: not_found — 접근 불가 또는 대상 없음
+        P0409: conflict — 편집 기준 버전 충돌
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                p_trip:
+                  $ref: "#/components/schemas/Trip"
+                p_base_version:
+                  type: integer
+                  description: 신규 0, 수정·삭제는 마지막 조회한 서버 버전
+              required:
+                - p_trip
+                - p_base_version
+      responses:
+        "200":
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: integer
+        default:
+          description: PostgREST 오류. SQLSTATE와 HTTP 상태는 별개다. 함수별 업무 오류는 x-sqlstate-errors 참조. FK·CHECK·타입 변환·인증 게이트웨이
+            오류도 발생할 수 있다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RpcError"
+              examples:
+                sqlstate_28000:
+                  summary: authentication_required — 비로그인
+                  value:
+                    code: "28000"
+                    message: authentication_required
+                    details: null
+                    hint: null
+                sqlstate_P0404:
+                  summary: not_found — 접근 불가 또는 대상 없음
+                  value:
+                    code: P0404
+                    message: not_found
+                    details: null
+                    hint: null
+                sqlstate_P0409:
+                  summary: conflict — 편집 기준 버전 충돌
+                  value:
+                    code: P0409
+                    message: conflict
+                    details: null
+                    hint: null
+      x-source:
+        - supabase/migrations/20260929000005_trip_members.sql
+  /rest/v1/rpc/set_budget:
+    post:
+      tags:
+        - 정산 RPC
+      operationId: set_budget
+      summary: 예산 설정
+      description: 여행 멤버. null은 미정, 음수는 테이블 제약 거절.
+      x-rpc-signatures:
+        - public.set_budget(text,int4)
+      x-sqlstate-errors:
+        "28000": authentication_required — 비로그인
+        P0404: not_found — 접근 불가 또는 대상 없음
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                p_trip_id:
+                  type: string
+                p_budget:
+                  anyOf:
+                    - type: integer
+                      minimum: 0
+                    - type: "null"
+              required:
+                - p_trip_id
+                - p_budget
+      responses:
+        2XX:
+          description: SQL returns void. 별도 업무 데이터 없음. 게이트웨이의 실제 성공 상태·본문은 원격 미검증.
+        default:
+          description: PostgREST 오류. SQLSTATE와 HTTP 상태는 별개다. 함수별 업무 오류는 x-sqlstate-errors 참조. FK·CHECK·타입 변환·인증 게이트웨이
+            오류도 발생할 수 있다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RpcError"
+              examples:
+                sqlstate_28000:
+                  summary: authentication_required — 비로그인
+                  value:
+                    code: "28000"
+                    message: authentication_required
+                    details: null
+                    hint: null
+                sqlstate_P0404:
+                  summary: not_found — 접근 불가 또는 대상 없음
+                  value:
+                    code: P0404
+                    message: not_found
+                    details: null
+                    hint: null
+      x-source:
+        - supabase/migrations/20260929000002_ledger_tables.sql
+        - supabase/migrations/20260929000005_trip_members.sql
+  /functions/v1/ai-plan:
+    post:
+      tags:
+        - Edge Functions
+      operationId: ai_plan
+      summary: AI 일정 후보 생성
+      description: 핸들러에서 Bearer 토큰을 확인한다. AI 결과 생성 자체는 여행·지출 저장이 아니다. 검증·사용자 확인 후 RPC 저장. OPTIONS 프리플라이트는 204.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiPlanRequest"
+      responses:
+        "200":
+          description: 성공
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiResponse"
+        "400":
+          description: invalid_request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    enum:
+                      - invalid_request
+                  limit:
+                    type: integer
+                required:
+                  - error
+        "401":
+          description: authentication_required
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    enum:
+                      - authentication_required
+                  limit:
+                    type: integer
+                required:
+                  - error
+        "405":
+          description: method_not_allowed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    enum:
+                      - method_not_allowed
+                  limit:
+                    type: integer
+                required:
+                  - error
+        "429":
+          description: user_limit | quota_exceeded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    enum:
+                      - user_limit
+                      - quota_exceeded
+                  limit:
+                    type: integer
+                required:
+                  - error
+        "500":
+          description: generation_failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    enum:
+                      - generation_failed
+                  limit:
+                    type: integer
+                required:
+                  - error
+        "503":
+          description: server_unavailable
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    enum:
+                      - server_unavailable
+                  limit:
+                    type: integer
+                required:
+                  - error
+      x-source:
+        - supabase/functions/ai-plan/handler.ts
+  /functions/v1/ai-chat:
+    post:
+      tags:
+        - Edge Functions
+      operationId: ai_chat
+      summary: AI 여행 대화
+      description: 핸들러에서 Bearer 토큰을 확인한다. AI 결과 생성 자체는 여행·지출 저장이 아니다. 검증·사용자 확인 후 RPC 저장. OPTIONS 프리플라이트는 204.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatRequest"
+      responses:
+        "200":
+          description: 성공
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatResponse"
+        "400":
+          description: invalid_request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    enum:
+                      - invalid_request
+                  limit:
+                    type: integer
+                required:
+                  - error
+        "401":
+          description: authentication_required
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    enum:
+                      - authentication_required
+                  limit:
+                    type: integer
+                required:
+                  - error
+        "405":
+          description: method_not_allowed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    enum:
+                      - method_not_allowed
+                  limit:
+                    type: integer
+                required:
+                  - error
+        "429":
+          description: user_limit | quota_exceeded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    enum:
+                      - user_limit
+                      - quota_exceeded
+                  limit:
+                    type: integer
+                required:
+                  - error
+        "502":
+          description: generation_failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    enum:
+                      - generation_failed
+                  limit:
+                    type: integer
+                required:
+                  - error
+        "503":
+          description: server_unavailable
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    enum:
+                      - server_unavailable
+                  limit:
+                    type: integer
+                required:
+                  - error
+        "504":
+          description: model_timeout
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    enum:
+                      - model_timeout
+                  limit:
+                    type: integer
+                required:
+                  - error
+      x-source:
+        - supabase/functions/ai-chat/handler.ts
+  /functions/v1/receipt-scan:
+    post:
+      tags:
+        - Edge Functions
+      operationId: receipt_scan
+      summary: 영수증 이미지 인식
+      description: 핸들러에서 Bearer 토큰을 확인한다. AI 결과 생성 자체는 여행·지출 저장이 아니다. 검증·사용자 확인 후 RPC 저장. OPTIONS 프리플라이트는 204.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReceiptScanRequest"
+      responses:
+        "200":
+          description: 성공
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiResponse"
+        "400":
+          description: invalid_request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    enum:
+                      - invalid_request
+                  limit:
+                    type: integer
+                required:
+                  - error
+        "401":
+          description: authentication_required
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    enum:
+                      - authentication_required
+                  limit:
+                    type: integer
+                required:
+                  - error
+        "405":
+          description: method_not_allowed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    enum:
+                      - method_not_allowed
+                  limit:
+                    type: integer
+                required:
+                  - error
+        "413":
+          description: image_too_large
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    enum:
+                      - image_too_large
+                  limit:
+                    type: integer
+                required:
+                  - error
+        "429":
+          description: user_limit | quota_exceeded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    enum:
+                      - user_limit
+                      - quota_exceeded
+                  limit:
+                    type: integer
+                required:
+                  - error
+        "500":
+          description: scan_failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    enum:
+                      - scan_failed
+                  limit:
+                    type: integer
+                required:
+                  - error
+        "503":
+          description: server_unavailable
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    enum:
+                      - server_unavailable
+                  limit:
+                    type: integer
+                required:
+                  - error
+      x-source:
+        - supabase/functions/receipt-scan/handler.ts
+  /functions/v1/delete-account:
+    post:
+      tags:
+        - Edge Functions
+      operationId: delete_account
+      summary: 계정 삭제
+      description: Bearer 토큰으로 본인 계정을 확인한 뒤 삭제. 앱의 한국어 확인 입력은 서버 요청에서 DELETE로 변환한다.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                confirmation:
+                  type: string
+                  const: DELETE
+              required:
+                - confirmation
+      responses:
+        "200":
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted:
+                    type: boolean
+                    const: true
+                required:
+                  - deleted
+        "400":
+          description: confirmation_required
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    enum:
+                      - confirmation_required
+                  limit:
+                    type: integer
+                required:
+                  - error
+        "401":
+          description: authentication_required
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    enum:
+                      - authentication_required
+                  limit:
+                    type: integer
+                required:
+                  - error
+        "405":
+          description: method_not_allowed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    enum:
+                      - method_not_allowed
+                  limit:
+                    type: integer
+                required:
+                  - error
+        "500":
+          description: account_deletion_failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    enum:
+                      - account_deletion_failed
+                  limit:
+                    type: integer
+                required:
+                  - error
+      x-source:
+        - supabase/functions/delete-account/handler.ts
+components:
+  securitySchemes:
+    ApiKey:
+      type: apiKey
+      in: header
+      name: apikey
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    GeoPoint:
+      type: object
+      properties:
+        lat:
+          type: number
+        lng:
+          type: number
+      required:
+        - lat
+        - lng
+    PlaceRef:
+      type: object
+      properties:
+        provider:
+          type: string
+          enum:
+            - kakao
+            - fixture
+        id:
+          type: string
+        url:
+          anyOf:
+            - type: string
+            - type: "null"
+      required:
+        - provider
+        - id
+        - url
+    TripRegion:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        order:
+          type: integer
+        regionCode:
+          type: string
+      required:
+        - id
+        - name
+        - order
+    TripStop:
+      type: object
+      properties:
+        id: &a1
+          type: string
+        name: &a2
+          type: string
+        address: &a3
+          type: string
+        regionId: &a4
+          anyOf:
+            - type: string
+            - type: "null"
+        memo: &a5
+          type: string
+        locationStatus: &a6
+          type: string
+          enum:
+            - unverified
+            - verified
+        location: &a7
+          anyOf:
+            - $ref: "#/components/schemas/GeoPoint"
+            - type: "null"
+        placeRef: &a8
+          anyOf:
+            - $ref: "#/components/schemas/PlaceRef"
+            - type: "null"
+        estimatedCost: &a9
+          anyOf:
+            - type: integer
+              minimum: 0
+            - type: "null"
+        kind:
+          type: string
+          enum:
+            - place
+            - meal
+            - break
+            - buffer
+        date:
+          anyOf:
+            - type: string
+              format: date
+            - type: "null"
+        order:
+          type: integer
+        stayMinutes:
+          anyOf:
+            - type: integer
+            - type: "null"
+        fixedTime:
+          anyOf:
+            - type: string
+            - type: "null"
+        excluded:
+          type: boolean
+      required:
+        - id
+        - name
+        - address
+        - regionId
+        - memo
+        - locationStatus
+        - location
+        - placeRef
+        - kind
+        - date
+        - order
+        - stayMinutes
+        - fixedTime
+        - excluded
+    AccommodationStay:
+      type: object
+      properties:
+        id: *a1
+        name: *a2
+        address: *a3
+        regionId: *a4
+        memo: *a5
+        locationStatus: *a6
+        location: *a7
+        placeRef: *a8
+        estimatedCost: *a9
+        checkIn:
+          type: string
+          format: date
+        checkOut:
+          type: string
+          format: date
+        checkInTime:
+          anyOf:
+            - type: string
+            - type: "null"
+        checkOutTime:
+          anyOf:
+            - type: string
+            - type: "null"
+        dayOrder:
+          anyOf:
+            - type: integer
+            - type: "null"
+        reservation:
+          type: string
+          enum:
+            - unknown
+            - reserved
+            - not_reserved
+      required:
+        - id
+        - name
+        - address
+        - regionId
+        - memo
+        - locationStatus
+        - location
+        - placeRef
+        - checkIn
+        - checkOut
+        - checkInTime
+        - checkOutTime
+        - dayOrder
+        - reservation
+    Trip:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        startDate:
+          anyOf:
+            - type: string
+              format: date
+            - type: "null"
+        endDate:
+          anyOf:
+            - type: string
+              format: date
+            - type: "null"
+        regions:
+          type: array
+          items:
+            $ref: "#/components/schemas/TripRegion"
+        stops:
+          type: array
+          items:
+            $ref: "#/components/schemas/TripStop"
+        stays:
+          type: array
+          items:
+            $ref: "#/components/schemas/AccommodationStay"
+        status:
+          type: string
+          enum:
+            - draft
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        schemaVersion:
+          type: integer
+          const: 1
+      required:
+        - id
+        - title
+        - startDate
+        - endDate
+        - regions
+        - stops
+        - stays
+        - status
+        - createdAt
+        - updatedAt
+        - schemaVersion
+      description: 앱 Trip 저장 모델. sharing은 읽기 전용이며 save_trip이 사용하지 않는다. 필수 목록은 앱 송신 계약 기준이며 SQL은 일부 누락값에 기본값을 적용한다.
+    Person:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+          minLength: 1
+          maxLength: 40
+      required:
+        - id
+        - name
+    ExpenseSplit:
+      type: object
+      properties:
+        personId:
+          type: string
+        amount:
+          type: integer
+          minimum: 0
+      required:
+        - personId
+        - amount
+    Expense:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+        date:
+          type: string
+          format: date
+        category:
+          type: string
+        amount:
+          type: integer
+          minimum: 1
+        paidBy:
+          type: string
+        splits:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExpenseSplit"
+        memo:
+          type: string
+        linkId:
+          anyOf:
+            - type: string
+            - type: "null"
+        personal:
+          type: boolean
+          default: false
+      required:
+        - id
+        - title
+        - date
+        - category
+        - amount
+        - paidBy
+        - splits
+        - memo
+        - linkId
+      description: 앱 Expense 송신 계약. 공동 지출은 분담이 한 개 이상이고 분담 합계가 amount와 같아야 한다. personal 기본값 false. category에 DB enum
+        제한은 없다.
+    Receipt:
+      type: object
+      properties:
+        id:
+          type: string
+        from:
+          type: string
+        to:
+          type: string
+        amount:
+          type: integer
+          minimum: 1
+      required:
+        - id
+        - from
+        - to
+        - amount
+      description: add_receipt가 읽는 필드. from/to는 서로 달라야 한다. cancelledReason은 추가 시 읽지 않으며 취소는 cancel_receipt로 기록한다.
+    InvitePreview:
+      type: object
+      properties:
+        myRole:
+          anyOf:
+            - type: string
+              enum:
+                - owner
+                - editor
+            - type: "null"
+        title:
+          type: string
+        startDate:
+          anyOf:
+            - type: string
+              format: date
+            - type: "null"
+        endDate:
+          anyOf:
+            - type: string
+              format: date
+            - type: "null"
+        ownerNickname:
+          anyOf:
+            - type: string
+            - type: "null"
+        regions:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+              order:
+                type: integer
+            required:
+              - id
+              - name
+              - order
+        stops:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              kind:
+                type: string
+              date:
+                anyOf:
+                  - type: string
+                    format: date
+                  - type: "null"
+              order:
+                type: integer
+              fixedTime:
+                anyOf:
+                  - type: string
+                  - type: "null"
+              regionId:
+                anyOf:
+                  - type: string
+                  - type: "null"
+            required:
+              - name
+              - kind
+              - date
+              - order
+              - fixedTime
+              - regionId
+        stays:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              checkIn:
+                type: string
+                format: date
+              checkOut:
+                type: string
+                format: date
+            required:
+              - name
+              - checkIn
+              - checkOut
+      required:
+        - myRole
+        - title
+        - startDate
+        - endDate
+        - ownerNickname
+        - regions
+        - stops
+        - stays
+    RpcError:
+      type: object
+      properties:
+        code:
+          type: string
+          description: SQLSTATE. HTTP 상태와 구분한다.
+        message:
+          type: string
+        details:
+          anyOf:
+            - type: string
+            - type: "null"
+        hint:
+          anyOf:
+            - type: string
+            - type: "null"
+      required:
+        - code
+        - message
+        - details
+        - hint
+    EdgeError:
+      type: object
+      properties:
+        error:
+          type: string
+        limit:
+          type: integer
+      required:
+        - error
+    AiPlanRequest:
+      type: object
+      properties:
+        regions:
+          type: array
+          items:
+            type: string
+          minItems: 1
+        dayCount:
+          type: integer
+          minimum: 1
+          maximum: 30
+        companion:
+          type: string
+        transport:
+          type: string
+        pace:
+          type: string
+        taste:
+          type: string
+        mustGo:
+          type: string
+        bookedStay:
+          type: string
+        extraNote:
+          type: string
+      required:
+        - regions
+        - dayCount
+      description: 서버는 regions에서 공백뿐인 항목을 제거한다. 선택 텍스트는 누락·비문자열이면 빈 문자열로 정규화한다.
+    ChatTrip:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        regions:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 80
+          maxItems: 20
+        dayCount:
+          type: integer
+          minimum: 1
+          maximum: 30
+        days:
+          type: array
+          items:
+            type: object
+            properties:
+              day:
+                type: integer
+                minimum: 1
+                maximum: 30
+              names:
+                type: array
+                items:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                maxItems: 100
+            required:
+              - day
+              - names
+          maxItems: 30
+        unassigned:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 120
+          maxItems: 100
+      required:
+        - title
+        - regions
+        - dayCount
+        - days
+        - unassigned
+    ChatRequest:
+      type: object
+      properties:
+        input:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        scope:
+          type: string
+          enum:
+            - list
+            - trip
+        history:
+          type: array
+          items:
+            type: object
+            properties:
+              role:
+                type: string
+                enum:
+                  - user
+                  - assistant
+              text:
+                type: string
+                minLength: 1
+                maxLength: 6000
+            required:
+              - role
+              - text
+          maxItems: 10
+        trip:
+          anyOf:
+            - $ref: "#/components/schemas/ChatTrip"
+            - type: "null"
+      required:
+        - input
+        - scope
+        - history
+      description: 요청 원문 최대 80,000자. 문자열은 공백만 있으면 거절. days[].day는 dayCount 이하여야 한다.
+    ReceiptScanRequest:
+      type: object
+      properties:
+        image:
+          type: string
+          minLength: 1
+          maxLength: 6000000
+          pattern: ^[A-Za-z0-9+/]+=*$
+          description: "data: 접두사 없는 base64"
+        mimeType:
+          type: string
+          enum:
+            - image/jpeg
+            - image/png
+            - image/webp
+        highlighted:
+          type: boolean
+          default: false
+      required:
+        - image
+        - mimeType
+    AiResponse:
+      type: object
+      properties:
+        content:
+          type: string
+          description: 모델 응답 문자열. ai-plan과 receipt-scan 핸들러는 JSON 스키마 검증 없이 반환하며 앱에서 파싱한다.
+        remaining:
+          type: integer
+      required:
+        - content
+        - remaining
+    ChatReply:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+            - explore
+            - draft
+            - reference
+            - outside
+            - refusal
+        text:
+          type: string
+          minLength: 1
+          maxLength: 6000
+        regions:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 80
+          maxItems: 10
+        places:
+          type: array
+          items:
+            type: object
+            properties:
+              day:
+                type: integer
+                minimum: 1
+                maximum: 30
+              name:
+                type: string
+                minLength: 1
+                maxLength: 120
+              kind:
+                type: string
+                enum:
+                  - place
+                  - meal
+                  - break
+                  - buffer
+            required:
+              - day
+              - name
+              - kind
+          maxItems: 30
+        chips:
+          type: array
+          items:
+            type: string
+          maxItems: 0
+        reference:
+          anyOf:
+            - type: object
+              properties:
+                subject:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                body:
+                  type: string
+                  minLength: 1
+                  maxLength: 4000
+                links:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      label:
+                        type: string
+                      url:
+                        type: string
+                    required:
+                      - label
+                      - url
+              required:
+                - subject
+                - body
+                - links
+            - type: "null"
+        edit:
+          type: "null"
+      required:
+        - kind
+        - text
+        - regions
+        - places
+        - chips
+        - reference
+        - edit
+    ChatResponse:
+      type: object
+      properties:
+        content:
+          type: string
+          contentMediaType: application/json
+          contentSchema:
+            $ref: "#/components/schemas/ChatReply"
+          description: normalizeChatResponse 검증 결과를 JSON.stringify한 문자열
+        remaining:
+          type: integer
+      required:
+        - content
+        - remaining

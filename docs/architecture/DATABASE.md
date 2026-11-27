@@ -1,5 +1,7 @@
 # 데이터베이스 구조
 
+RPC 호출 계약은 [OpenAPI 명세](../api/openapi.yaml)에 있다. 마이그레이션 변경 후 `npm run api:check`로 공개 RPC 누락·잔존을 확인한다. 검사 범위와 Swagger UI 실행은 [API 안내](../api/README.md)를 따른다.
+
 여행과 가계부를 계정별로 저장하는 표 구조다. 원본 마이그레이션은 `supabase/migrations/`에 있고, 앱 모델은 `app/src/app/features/trips/model/trip.ts`다. 이 문서는 두 곳의 대응 관계와 설계 결정을 기록한다.
 
 2026-09-17 작성, 2026-09-30 소스 대조. 아래 '적용 현황'은 당시 원격 실행 기록이며 이번 문서 갱신에서 원격 상태를 재조회하지 않았다. 구현 SQL과 원격 적용 완료를 구분한다.

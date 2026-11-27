@@ -1,4 +1,12 @@
 # 설치한 개발 도구
+
+## API 명세·Claude 문서 알림 (2026-09-30)
+
+프로젝트 `.claude/settings.json`의 PostToolUse 훅은 migrations·functions·루트 `.mcp.json` 변경 시 `docs/api/openapi.yaml`, `docs/architecture/DATABASE.md`, 이 문서의 검토·갱신을 알린다. MCP 설정은 OpenAPI 대상이 아니다. 변경된 키 값이나 비밀 정보는 문서에 복사하지 않는다. 훅 스크립트는 `.claude/hooks/api-docs-reminder.mjs`이며 Claude의 `CLAUDE_PROJECT_DIR` 경로를 사용한다. Git Bash에서 Node를 실행한다. 기존 세션의 `/hooks`에서 등록을 확인하거나 세션을 다시 시작한다.
+
+강제 검사는 `npm run lint`에 연결된 `api:check`가 담당한다. Swagger UI는 `npm run api:docs` 후 http://127.0.0.1:4400 에서 확인한다. 설정·지원 범위는 [API 문서 자동화 안내](api/README.md)에 있다. 훅 stdin/stdout 검증과 실제 Claude 세션 활성화는 구분해 보고한다.
+
+## 기존 설치 기록
 2026-09-09 설치. 프로젝트 로컬 경로 .agents/skills 사용. Codex에서 이 폴더를 새 작업 공간으로 열어 사용한다.
 
 | 도구 | 설치 범위 / 버전 | 역할 |

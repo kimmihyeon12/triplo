@@ -1,0 +1,18 @@
+# API documentation automation: retain CRLF in the working tree, normalize in Git.
+/.gitattributes text eol=crlf
+/package.json text eol=crlf
+/package-lock.json text eol=crlf
+/app/package.json text eol=crlf
+/app/scripts/check-api-docs.mjs text eol=crlf
+/app/scripts/serve-api-docs.mjs text eol=crlf
+/app/scripts/api-docs.test.mjs text eol=crlf
+/app/scripts/api-docs/** text eol=crlf
+/.claude/settings.json text eol=crlf
+/.claude/hooks/api-docs-reminder.mjs text eol=crlf
+/docs/api/** text eol=crlf
+/docs/README.md text eol=crlf
+/docs/DEVELOPMENT.md text eol=crlf
+/docs/HARNESS.md text eol=crlf
+/docs/architecture/DATABASE.md text eol=crlf
+/docs/기획안-v0.1.md text eol=crlf
+/openspec/changes/add-api-docs-automation/** text eol=crlf

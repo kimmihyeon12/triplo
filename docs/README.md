@@ -26,6 +26,7 @@
 | --- | --- |
 | [ARCHITECTURE.md](architecture/ARCHITECTURE.md) | Angular 21·NgRx Signals·Zoneless 구현과 폴더·의존성·상태 수명·공통 코드·비동기 처리 기준과 출처 |
 | [DATABASE.md](architecture/DATABASE.md) | 여행 표 구조·관계·접근 제어와 설계 결정. 원본 마이그레이션은 `supabase/migrations/` |
+| [OpenAPI 명세](api/openapi.yaml) / [Swagger UI·자동 검사 안내](api/README.md) | Edge Function·로그인 사용자 RPC의 요청·응답·오류와 명세 누락·잔존 검사 |
 | [DEVELOPMENT.md](DEVELOPMENT.md) | 개발 순서·연동 범위·검증 안내 |
 | [HARNESS.md](HARNESS.md) | MCP·지도·Supabase 인증 설정과 개발 도구 안내 |
 | [AI-PLANNING.md](AI-PLANNING.md) | AI 일정 만들기의 모델 선택 근거, 키 설정, 무료 한도, 실제 검증 기록 |
