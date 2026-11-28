@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "dev.pages.triplo.twa",
+      "sha256_cert_fingerprints": [
+        "39:79:F8:7B:52:E3:F5:1B:D7:F3:65:29:76:29:C7:19:2D:3F:FE:EA:5B:9A:43:EF:57:9F:45:33:18:2D:06:CC",
+        "94:14:1F:CC:F9:99:BF:4C:9B:2F:D0:9D:F4:96:39:84:63:19:AD:34:30:20:6C:3E:43:11:0C:F2:06:49:F6:AC"
+      ]
+    }
+  }
+]
