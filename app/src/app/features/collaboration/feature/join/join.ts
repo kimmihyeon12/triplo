@@ -21,6 +21,7 @@ import { kakaoExternalUrl } from '../../util/open-external';
 import { INSTALL_PATH, installUrl } from '../../../../core/install-target';
 import { TRIP_MEMBERS, type InvitePreview } from '../../data/trip-members-repository';
 import { tripFromPreview } from '../../util/preview-trip';
+import { shareOrigin } from '../../../../core/native-app';
 
 /**
  * 초대 링크로 여는 화면. 로그인 없이도 일정을 볼 수 있고(보기 전용),
@@ -91,7 +92,7 @@ export class Join {
 
   async copyLink(): Promise<void> {
     try {
-      await navigator.clipboard.writeText(location.href);
+      await navigator.clipboard.writeText(shareOrigin() + location.pathname);
       this.toast.success('링크를 복사했어요. 트립플로 앱에서 붙여 넣어 주세요');
     } catch {
       this.toast.error('복사하지 못했어요. 주소창의 링크를 길게 눌러 복사해 주세요.');

@@ -6,6 +6,7 @@ import { environment } from '../../../../environments/environment';
 import { Router } from '@angular/router';
 import { nicknameFrom, normalizeNickname } from '../util/nickname';
 import { TripSaveError } from '../../trips/data/trip-data-client';
+import { isNativeApp, NATIVE_AUTH_CALLBACK } from '../../../core/native-app';
 
 /** Authentication only; travel drafts remain device data until the DB migration. */
 @Injectable({ providedIn: 'root' })
@@ -163,16 +164,12 @@ export class AuthStore {
           /* Session restoration remains available when provider settings cannot be read. */
         }
       }
+      if (isNativeApp())
+        await this.listenNativeCallback().catch((cause) =>
+          console.error('[auth] native callback listener failed', cause),
+        );
       if (providerError) {
-        patchState(this.state, {
-          error:
-            providerError === 'access_denied'
-              ? '로그인을 취소했습니다. 다시 로그인할 수 있습니다.'
-              : // `server_error` means the provider rejected the exchange; retrying cannot help.
-                providerError === 'server_error'
-                ? '소셜 로그인 연동에 문제가 있어 로그인하지 못했습니다. 다른 방법으로 로그인해 주세요.'
-                : '로그인을 완료하지 못했습니다. 다시 시도해 주세요.',
-        });
+        patchState(this.state, { error: providerErrorMessage(providerError) });
       } else if (code) {
         const { error } = await this.client.auth.exchangeCodeForSession(code);
         if (error) {
@@ -214,7 +211,8 @@ export class AuthStore {
       const { data, error } = await this.client.auth.signInWithOAuth({
         provider,
         options: {
-          redirectTo: `${location.origin}/auth/callback`,
+          // 앱은 화면을 기기 안에서 열므로 앱 전용 주소로 돌아온다(core/native-app.ts).
+          redirectTo: isNativeApp() ? NATIVE_AUTH_CALLBACK : `${location.origin}/auth/callback`,
           skipBrowserRedirect: true,
           // `scopes` appends to Kakao defaults; singular `scope` replaces them.
           // Supabase's Kakao provider must allow users without an email.
@@ -227,6 +225,12 @@ export class AuthStore {
         },
       });
       if (error || !data.url) throw error ?? new Error('No authorization URL');
+      if (isNativeApp()) {
+        // 구글은 앱 안 WebView 로그인을 막으므로 Chrome 맞춤 탭으로 연다.
+        const { Browser } = await import('@capacitor/browser');
+        await Browser.open({ url: data.url });
+        return;
+      }
       location.assign(data.url);
     } catch {
       patchState(this.state, {
@@ -235,6 +239,62 @@ export class AuthStore {
         error: '로그인 화면을 열지 못했습니다. 다시 시도해 주세요.',
       });
     }
+  }
+
+  /**
+   * 앱에서는 로그인이 맞춤 탭에서 끝나고 `dev.pages.triplo.twa://auth/callback?code=…`로
+   * 돌아온다. 페이지가 새로 열리지 않으므로 load()의 주소 확인 대신 여기서 코드를 바꾼다.
+   */
+  private async listenNativeCallback(): Promise<void> {
+    const [{ App }, { Browser }] = await Promise.all([
+      import('@capacitor/app'),
+      import('@capacitor/browser'),
+    ]);
+    const handled = new Set<string>();
+    const consume = async (raw: string | undefined) => {
+      if (!raw || !raw.startsWith(NATIVE_AUTH_CALLBACK) || handled.has(raw) || !this.client) return;
+      handled.add(raw);
+      void Browser.close().catch(() => undefined);
+      const url = new URL(raw);
+      const fragment = new URLSearchParams(url.hash.slice(1));
+      const param = (name: string) => url.searchParams.get(name) ?? fragment.get(name);
+      const providerError = param('error');
+      const code = param('code');
+      patchState(this.state, { busy: true, activity: 'login', error: null });
+      try {
+        if (providerError) {
+          console.error('[auth] provider callback failed', {
+            error: providerError,
+            code: param('error_code'),
+            description: param('error_description'),
+          });
+          patchState(this.state, { error: providerErrorMessage(providerError) });
+        } else if (code) {
+          const { data, error } = await this.client.auth.exchangeCodeForSession(code);
+          if (error) {
+            console.error('[auth] code exchange failed', error);
+            patchState(this.state, {
+              error: '로그인 확인에 실패했습니다. 로그인 버튼을 눌러 다시 시도해 주세요.',
+            });
+          } else patchState(this.state, { user: data.session?.user ?? null });
+        }
+      } finally {
+        patchState(this.state, { busy: false, activity: null, signingProvider: null });
+      }
+    };
+    const opened = await App.addListener('appUrlOpen', ({ url }) => void consume(url));
+    // 맞춤 탭을 그냥 닫으면 돌아오는 주소가 없으므로 버튼만 다시 쓸 수 있게 한다.
+    const finished = await Browser.addListener('browserFinished', () => {
+      if (this.state.activity() === 'login' && !this.state.error())
+        patchState(this.state, { busy: false, activity: null, signingProvider: null });
+    });
+    this.destroyRef.onDestroy(() => {
+      void opened.remove();
+      void finished.remove();
+    });
+    // 로그인 중 앱이 종료됐다가 돌아오는 주소로 다시 열린 경우.
+    const launch = await App.getLaunchUrl().catch(() => undefined);
+    await consume(launch?.url);
   }
 
   async signOut(): Promise<void> {
@@ -385,4 +445,12 @@ function clearAccountDevice(userId: string): void {
   } catch {
     // 저장소 접근이 막힌 브라우저에서도 탈퇴는 끝난다.
   }
+}
+
+function providerErrorMessage(providerError: string): string {
+  if (providerError === 'access_denied') return '로그인을 취소했습니다. 다시 로그인할 수 있습니다.';
+  // `server_error` means the provider rejected the exchange; retrying cannot help.
+  if (providerError === 'server_error')
+    return '소셜 로그인 연동에 문제가 있어 로그인하지 못했습니다. 다른 방법으로 로그인해 주세요.';
+  return '로그인을 완료하지 못했습니다. 다시 시도해 주세요.';
 }

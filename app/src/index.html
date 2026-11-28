@@ -38,6 +38,19 @@
       }
     } catch (e) {}
   </script>
+  <!--
+    Play 스토어 앱(Capacitor)에서는 상단 바가 상태 표시줄 아래로 들어가 시간·배터리와 겹친다.
+    viewport-fit=cover를 빼면 앱이 화면을 상태 표시줄과 제스처 막대 사이에만 그린다.
+    웹·설치형 웹 앱은 그대로 둔다(docs/CAPACITOR.md).
+  -->
+  <script>
+    try {
+      if (window.Capacitor && window.Capacitor.isNativePlatform()) {
+        var viewport = document.querySelector('meta[name="viewport"]');
+        viewport.content = viewport.content.replace(/,\s*viewport-fit=cover/, '');
+      }
+    } catch (e) {}
+  </script>
 </head>
 <body>
   <app-root></app-root>

@@ -24,6 +24,7 @@ import { copyText } from '../../../../core/clipboard';
 import type { TripMember } from '../../../trips/model/trip';
 import { TRIP_MEMBERS } from '../../data/trip-members-repository';
 import { inviteLink } from '../../data/invite-code';
+import { shareOrigin } from '../../../../core/native-app';
 import { avatarTone } from '../../../../shared/util/avatar-tone';
 
 @Component({
@@ -123,7 +124,7 @@ export class Invite {
   async createLink(): Promise<void> {
     await this.run(async () => {
       const code = await this.members.createInvite(this.id());
-      this.link.set(inviteLink(location.origin, code));
+      this.link.set(inviteLink(shareOrigin(), code));
       this.expiresAt.set(await this.members.inviteExpiry(this.id()));
     });
   }

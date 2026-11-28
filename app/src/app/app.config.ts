@@ -7,6 +7,8 @@ import {
   provideZonelessChangeDetection,
 } from '@angular/core';
 import { provideServiceWorker } from '@angular/service-worker';
+import { isNativeApp } from './core/native-app';
+import { startNativeLinks } from './core/native-links';
 import { startAppUpdates } from './core/app-update';
 import { startPushResync } from './features/notifications/data/push-resync';
 import {
@@ -215,8 +217,11 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => startAppUpdates()),
     // 서버에서 지워진 푸시 구독을 앱을 열 때 다시 맞춘다(2026-10-06 공지 미수신).
     provideAppInitializer(() => startPushResync()),
+    // 앱(Capacitor)은 화면 파일을 기기 안에 담고 있어 서비스 워커 캐시가 필요 없고,
+    // WebView는 웹 푸시를 받지 못한다. 그래서 앱에서는 켜지 않는다(docs/CAPACITOR.md).
+    provideAppInitializer(() => startNativeLinks()),
     provideServiceWorker('ngsw-worker.js', {
-      enabled: !isDevMode() && !environment.isTest,
+      enabled: !isDevMode() && !environment.isTest && !isNativeApp(),
       registrationStrategy: 'registerWhenStable:30000',
     }),
   ],
