@@ -35,6 +35,7 @@
 | [공지·문의 관리 설계](superpowers/specs/2026-10-01-support-admin-design.md) | 공지·문의 서버 저장과 관리자 공지·문의 관리 화면의 결정과 근거 |
 | [관리자 사용량·비용 설계](superpowers/specs/2026-10-07-admin-usage-design.md) | Gemini·Supabase 무료 한도 대비 사용률과 유료 전환 비용 추정 화면, AI 호출 기록 표. [OpenSpec](../openspec/changes/add-admin-usage/proposal.md) |
 | [AI 답변 품질 개선 설계](superpowers/specs/2026-10-01-chat-grounded-places-design.md) | 일정 짜기·챗봇이 실제 장소 후보 위에서 정해진 일만 하게 하는 설계와 프롬프트 초안. [OpenSpec](../openspec/changes/ground-ai-places/proposal.md) |
+| [CAPACITOR.md](CAPACITOR.md) | Play 앱의 Capacitor 전환 내용, Android 빌드·서명 방법, 사용자가 순서대로 처리할 출시 할 일. [OpenSpec](../openspec/changes/switch-to-capacitor/proposal.md) |
 | [프로젝트 README](../README.md) | 앱 실행·테스트 명령 |
 | [AGENTS.md](../AGENTS.md) / [CLAUDE.md](../CLAUDE.md) | 모든 에이전트의 공통 규칙 / Claude Code 진입점 |
 

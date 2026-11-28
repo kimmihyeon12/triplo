@@ -124,6 +124,8 @@ Redirect URLs에서 기존 `localhost` 항목은 지우지 않는다. 로컬 개
 
 ### Google Play 출시 준비(TWA, 2026-10-06)
 
+> 2026-11-28 사용자 결정으로 Play 앱을 Capacitor(`app/android/`)로 바꿨다. 앱은 배포 사이트를 직접 열어 웹 배포가 그대로 반영된다. 빌드·서명·남은 할 일은 [CAPACITOR.md](CAPACITOR.md)가 원본이다. 아래는 TWA 당시 기록이며 패키지 이름, Play Console 계정, `assetlinks.json`(초대 링크를 앱으로 여는 데 계속 씀)은 그대로 이어서 쓴다.
+
 Play 스토어 앱은 배포 사이트를 Chrome으로 띄우는 TWA로 만든다. 웹에 배포하면 앱에도 바로 반영되므로 화면 수정마다 스토어 심사를 다시 받지 않는다. 앱 패키지(AAB)는 PWABuilder나 Bubblewrap으로 `https://triplo.pages.dev/manifest.webmanifest`에서 만든다.
 
 패키지 이름은 `dev.pages.triplo.twa`로 정했다(2026-10-08). Play에 한 번 올리면 바꿀 수 없다.
@@ -141,7 +143,7 @@ Play 스토어 앱은 배포 사이트를 Chrome으로 띄우는 TWA로 만든�
 1. Play Console 개발자 계정을 만든다. 개인 계정은 비공개 테스트(테스터 12명, 14일)를 거쳐야 프로덕션을 신청할 수 있다. 수치는 진행할 때 Play Console 기준으로 다시 확인한다.
 2. AAB를 만든다. 2026-10-08 저장소 밖 `Desktop/project/claude/triplo-android/`에서 Bubblewrap 1.24.1(`twa-manifest.json`)로 프로젝트를 만들고 JDK 21·Gradle `bundleRelease`로 빌드한 뒤 업로드 키로 `jarsigner` 서명했다(`app-release-signed.aab`, `jarsigner -verify` 통과). SDK에 `cmdline-tools`가 없어 `bubblewrap build`는 SDK 경로 검사에서 멈추므로 Gradle을 직접 실행한다. 업로드 키 `android.keystore`와 비밀번호 파일 `signing-key-info.txt`는 그 폴더에만 있고 커밋하지 않는다. 다음 버전은 `twa-manifest.json`과 `app/build.gradle`의 `versionCode`를 올려 다시 빌드·서명한다.
 3. Play Console에 앱을 만들고 AAB를 비공개 테스트 트랙에 올린다.
-4. Play Console > 앱 무결성 > 앱 서명에서 **앱 서명 키**의 SHA-256 지문을 받아 `app/public/.well-known/assetlinks.json`을 만든다. 로컬 설치 시험에는 업로드 키 지문도 함께 넣는다. 지문 없이 빈 파일을 배포하지 않는다.
+4. Play Console > 앱 무결성 > 앱 서명에서 **앱 서명 키**의 SHA-256 지문을 받아 `app/public/.well-known/assetlinks.json`을 만든다. 로컬 설치 시험에는 업로드 키 지문도 함께 넣는다. 지문 없이 빈 파일을 배포하지 않는다. 2026-10-21 두 지문(앱 서명 키 `39:79:F8:…:06:CC`, 업로드 키 `94:14:1F:…:F6:AC`)을 넣어 만들었다.
 
 ```json
 [{

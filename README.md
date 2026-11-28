@@ -49,7 +49,7 @@ AI가 추천한 장소 중 마음에 드는 곳만 골라 날짜별 일정을 �
 
 **내부 알파**입니다. 소셜 로그인, 계정별 서버 저장(RLS), 초대 공동 편집, 공지·문의, 웹 푸시까지 운영 중입니다. 챗봇 대화 기록은 기기에 계정별로 남습니다.
 
-- 남은 일: 개발·운영 DB 분리, Google Play 출시(TWA). 출시 절차는 [개발 안내](docs/DEVELOPMENT.md)에 있습니다.
+- 남은 일: 개발·운영 DB 분리, Google Play 출시(2026-11-28 TWA에서 Capacitor로 전환). 남은 출시 절차는 [Capacitor 전환과 할 일](docs/CAPACITOR.md)에 있습니다.
 - 진행 기록: [MVP 명세](openspec/changes/plan-travel-companion-mvp/proposal.md) · [작업 현황](openspec/changes/plan-travel-companion-mvp/tasks.md)
 
 ## 시작하기
