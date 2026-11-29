@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PageBar } from '../../../../core/page-bar';
+import { isNativeApp } from '../../../../core/native-app';
 import { ToastService } from '../../../../core/toast-service';
 import { IconComponent } from '../../../../shared/ui/icon/icon';
 import { UiSpinner } from '../../../../shared/ui/spinner/spinner';
@@ -25,6 +26,8 @@ export class NotificationSettingsPage {
   readonly device = signal<DeviceState | null>(null);
   readonly settings = signal<NotificationSettings>(DEFAULT_SETTINGS);
   readonly busy = signal(false);
+  /** Play 앱에는 아직 앱 알림(FCM)이 없어 웹 알림 안내 대신 준비 중이라고 알린다(2026-11-29). */
+  readonly inApp = isNativeApp();
 
   readonly kinds: readonly { key: keyof NotificationSettings; label: string; hint: string }[] = [
     { key: 'replies', label: '문의 답변', hint: '보낸 문의에 답변이 오면 알려요' },

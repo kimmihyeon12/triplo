@@ -18,6 +18,7 @@ import { IconComponent } from '../../../../shared/ui/icon/icon';
 import { UiBarcode } from '../../../../shared/ui/barcode/barcode';
 import { UiPostmark } from '../../../../shared/ui/postmark/postmark';
 import { UiTicketTilt } from '../../../../shared/ui/ticket-tilt/ticket-tilt';
+import { isNativeApp } from '../../../../core/native-app';
 
 /** 브라우저가 설치 가능 시점에 주는 이벤트. 표준 타입에 아직 없어 직접 좁힌다. */
 interface InstallPromptEvent extends Event {
@@ -79,6 +80,8 @@ export class Install {
       /iPhone|iPad|iPod/i.test(ua) ? 'ios' : /Android/i.test(ua) ? 'android' : 'desktop',
     );
     this.runningAsApp.set(
+      // Play 스토어 앱(Capacitor) 안이면 설치 안내가 필요 없다(2026-11-29).
+      isNativeApp() ||
       window.matchMedia('(display-mode: standalone)').matches ||
         // iOS 사파리는 표준 display-mode 대신 이 값을 쓴다.
         (navigator as Navigator & { standalone?: boolean }).standalone === true,

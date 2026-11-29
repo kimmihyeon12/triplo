@@ -36,9 +36,15 @@
         </p>
       }
       @case ('unsupported') {
-        <p class="px-1 text-12 leading-relaxed text-ink-3" data-testid="push-unsupported">
-          이 브라우저는 알림을 지원하지 않아요. 크롬이나 엣지에서 열어 주세요.
-        </p>
+        @if (inApp) {
+          <p class="px-1 text-12 leading-relaxed text-ink-3" data-testid="push-app-pending">
+            앱 알림은 준비 중이에요. 지금은 크롬에서 triplo.pages.dev를 열어 알림을 켜면 받을 수 있어요.
+          </p>
+        } @else {
+          <p class="px-1 text-12 leading-relaxed text-ink-3" data-testid="push-unsupported">
+            이 브라우저는 알림을 지원하지 않아요. 크롬이나 엣지에서 열어 주세요.
+          </p>
+        }
       }
     }
 
