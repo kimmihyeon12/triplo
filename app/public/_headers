@@ -20,3 +20,9 @@
 /.well-known/assetlinks.json
   Content-Type: application/json
   Access-Control-Allow-Origin: *
+
+# Cloudflare가 HTML의 modulepreload를 Link 헤더로 자동 복사한다. 헤더 속 상대 주소는 <base href="/">를
+# 따르지 않아 /account/notifications 같은 주소를 바로 열면 /account/chunk-*.js 같은 없는 파일을
+# 요청하고 HTML을 받는다(2026-11-29 확인). 자동 헤더를 끈다. HTML 안의 미리 불러오기는 그대로 쓴다.
+/*
+  ! Link
