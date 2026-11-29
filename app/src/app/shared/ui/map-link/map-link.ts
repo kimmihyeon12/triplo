@@ -1,5 +1,7 @@
 import { DestroyRef, Directive, ElementRef, inject } from '@angular/core';
 import { mapAppLink, mobilePlatform } from '../../util/map-app-link';
+import { isNativeApp } from '../../../core/native-app';
+import { nativeOpenMapApp } from '../../../core/native-actions';
 
 /** 아이폰에서 앱이 열리지 않았다고 보고 웹 지도로 보내기까지의 시간. */
 const IOS_FALLBACK_MS = 1500;
@@ -19,6 +21,17 @@ export class UiMapLink {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey) return;
       const platform = mobilePlatform(navigator.userAgent, navigator.maxTouchPoints ?? 0);
       const web = anchor.href;
+      // Play 앱의 WebView는 intent:// 주소를 열지 못해 버튼이 아무 반응을 하지 않았다(2026-11-29).
+      // 앱에서는 앱 스킴 주소를 플러그인으로 열고, 지도 앱이 없으면 웹 지도로 보낸다.
+      if (isNativeApp()) {
+        const scheme = mapAppLink(web, 'ios', location.host);
+        if (!scheme) return;
+        event.preventDefault();
+        void nativeOpenMapApp(scheme, web).then((handled) => {
+          if (!handled) location.href = web;
+        });
+        return;
+      }
       const app = mapAppLink(web, platform, location.host);
       if (!app) return;
       event.preventDefault();

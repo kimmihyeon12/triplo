@@ -23,6 +23,7 @@ import {
   itineraryTicket,
 } from '../../util/itinerary-image';
 import { renderItineraryPng } from '../../data/itinerary-png';
+import { canNativeShareFile, nativeShareFile } from '../../../../core/native-actions';
 
 @Component({
   selector: 'app-itinerary-export',
@@ -45,6 +46,11 @@ export class ItineraryExport {
   readonly includeCosts = signal(false);
   readonly busy = signal(false);
   readonly error = signal('');
+  /**
+   * Play 앱의 WebView는 blob 파일을 내려받지 못해 저장 버튼이 아무 일도 하지 않았다(2026-11-29).
+   * 앱에서는 이미지를 공유 시트로 넘겨 갤러리·파일·메신저 중에서 고르게 한다.
+   */
+  readonly shareInApp = canNativeShareFile();
   readonly sectionOptions = computed(() => [
     { value: '', label: '전체 일정' },
     ...this.allSections().map((section) => ({ value: section.key, label: section.title })),
@@ -103,10 +109,15 @@ export class ItineraryExport {
         this.includeCosts(),
         this.collapsed(),
       );
+      const filename = itineraryFilename(trip.title, this.date(), this.allCollapsed());
+      if (this.shareInApp) {
+        await nativeShareFile(blob, filename, trip.title);
+        return;
+      }
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = itineraryFilename(trip.title, this.date(), this.allCollapsed());
+      a.download = filename;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (e) {

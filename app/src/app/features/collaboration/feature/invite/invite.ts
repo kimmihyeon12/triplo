@@ -25,6 +25,7 @@ import type { TripMember } from '../../../trips/model/trip';
 import { TRIP_MEMBERS } from '../../data/trip-members-repository';
 import { inviteLink } from '../../data/invite-code';
 import { shareOrigin } from '../../../../core/native-app';
+import { canNativeShare, nativeShareLink } from '../../../../core/native-actions';
 import { avatarTone } from '../../../../shared/util/avatar-tone';
 
 @Component({
@@ -91,7 +92,9 @@ export class Invite {
     const d = new Date(at);
     return `${d.getMonth() + 1}월 ${d.getDate()}일까지 쓸 수 있어요`;
   });
-  readonly canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+  /** Play 앱의 WebView에는 웹 공유가 없어 앱의 공유 시트를 쓴다(2026-11-29). */
+  readonly canShare =
+    canNativeShare() || (typeof navigator !== 'undefined' && typeof navigator.share === 'function');
 
   constructor() {
     const bar = inject(PageBar);
@@ -148,7 +151,9 @@ export class Invite {
   async shareLink(): Promise<void> {
     const link = this.link();
     if (!link || !this.canShare) return;
-    await navigator.share({ title: `${this.title()} 함께 가요`, url: link }).catch(() => {});
+    const title = `${this.title()} 함께 가요`;
+    if (canNativeShare()) return nativeShareLink(title, link);
+    await navigator.share({ title, url: link }).catch(() => {});
   }
 
   async removeMember(member: TripMember): Promise<void> {
