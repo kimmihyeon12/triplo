@@ -24,6 +24,7 @@
 | 상단 바가 상태 표시줄과 겹치지 않게 하고, 상태 표시줄·제스처 막대 뒤를 흰색으로 칠한다 | `src/index.html`, `res/values/styles.xml` |
 | 위치 권한, 트립플로 아이콘·시작 화면, 연결 실패 화면 | `AndroidManifest.xml`, `scripts/render-native-assets.mjs`, `app/resources/`, `public/offline.html` |
 | release 서명 설정(`android/keystore.properties`가 있으면 그 키로 서명), `npm run build:android` | `android/app/build.gradle`, `android/keystore.properties.example`, `app/package.json` |
+| 앱 안에서 안 되던 기존 기능 보완(2026-11-29): 지도 앱 버튼은 `intent://`를 WebView가 열지 못해 반응이 없었다. 앱에서는 지도 앱이 있으면 앱으로, 없으면 웹 지도로 연다. 일정 이미지 저장과 초대장 공유는 앱의 공유 시트로 넘긴다. 설치 안내 화면은 "이미 앱으로 보고 있어요"로, 알림 설정은 "앱 알림은 준비 중"으로 안내한다 | `core/native-actions.ts`, `map-link.ts`, `itinerary-export`, `invite`, `install`, `notification-settings`, `AndroidManifest.xml`(`<queries>`), 플러그인 `@capacitor/share`·`filesystem`·`app-launcher` |
 
 ### 실제 검증 결과
 
@@ -31,7 +32,9 @@
 - JDK 21로 `assembleDebug`·`bundleRelease` 통과(서명하지 않은 AAB).
 - 에뮬레이터(API 36), 앱 안에 묶는 방식: 로그인 화면 표시, 구글 로그인 버튼으로 맞춤 탭이 열리고 복귀 주소가 전달되는 것을 확인했다.
 - 에뮬레이터, 배포 사이트를 여는 방식: 앱이 `https://triplo.pages.dev`를 불러와 로그인 화면을 표시하는 것을 확인했다. 이때 배포된 사이트는 이번 변경 전 버전(v0.13.4)이었다.
-- **확인하지 못한 것:** 실제 로그인 완료, 지도, 초대 링크로 앱 열기, 지도 앱 링크, 영수증 사진, 위치 권한, 실기기 속도.
+- 2026-11-29 에뮬레이터(API 36), 테스트 빌드(`ng build --configuration test` + `CAP_LOCAL=1`)를 앱에 넣고 WebView 개발자 도구로 조작: 플러그인 세 개 인식, 일정 화면 표시, 네이버 지도 버튼을 누르면 지도 앱이 없는 기기에서 Chrome으로 웹 지도가 열림, 초대 링크가 `https://triplo.pages.dev/join/…`으로 만들어지고 공유하기가 공유 시트를 열며 링크 복사 성공, 일정 이미지 저장이 이미지를 만들어 공유 시트로 넘김. 앱 안 설치·알림 안내는 `e2e/native-app.spec.ts`로 확인했다.
+- 앱을 처음 열 때 기존 TWA 사용자는 한 번 다시 로그인해야 한다. TWA는 Chrome 저장소를 썼고 앱은 자기 저장소를 쓴다. 여행·가계부는 서버에 있어 그대로이며, 다크 모드처럼 기기에만 둔 설정은 처음 값으로 돌아간다.
+- **확인하지 못한 것:** 실제 로그인 완료, 카카오 지도 표시, 초대 링크로 앱 열기, 지도 앱이 설치된 기기에서 앱으로 열기, 영수증 사진, 위치 권한, 실기기 속도.
 
 ## 사용자 할 일 (순서대로)
 
@@ -40,7 +43,7 @@
 - [ ] **3. 업로드 키 재설정 요청.** 기존 업로드 키는 2026-11-27 바탕화면 정리 때 `triplo-android` 폴더와 함께 지워져 휴지통에도 없다. 2026-11-29 새 업로드 키를 저장소 밖 `Desktop/project/keys/triplo/`에 만들었다(`upload.jks`, 비밀번호는 같은 폴더의 `README.txt`, SHA-256 `31:E2:A9:…:E3:8F`). 같은 파일을 Google Drive `내 드라이브/백업/트립플로-Play-업로드키/`에 백업했다(2026-11-29, 해시 일치 확인). Play Console > 앱 무결성 > 앱 서명 > **업로드 키 재설정 요청**에서 같은 폴더의 `upload_certificate.pem`을 올린다. 승인까지 보통 며칠 걸리며, 승인 전에는 새 키로 서명한 AAB를 받지 않는다. `assetlinks.json`의 업로드 키 지문은 이미 새 키로 바꿔 배포했다.
 - [x] **4. 서명 설정 파일.** `app/android/keystore.properties`를 새 키로 만들었다(커밋하지 않음).
 - [x] **5. versionCode.** 마지막 TWA 값을 확인할 수 없어 넉넉하게 100으로 올렸다(versionName 0.14.0). 업로드할 때 더 작다고 거부되면 Play Console > App bundle 탐색기의 값보다 크게 바꾼다.
-- [x] **6. AAB 만들기.** 2026-11-29 새 키로 서명한 AAB를 만들었다. 다시 만들 때는 아래 명령을 쓴다.
+- [x] **6. AAB 만들기.** 2026-11-29 위 보완을 넣어 새 키로 서명한 AAB를 다시 만들었다. 다시 만들 때는 아래 명령을 쓴다.
   ```powershell
   cd app
   npm run build:android
