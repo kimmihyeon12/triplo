@@ -17,3 +17,15 @@ verify_jwt = false
 # 지도 링크로 장소 담기. 로그인한 사람만 쓴다. 핸들러에서도 토큰을 다시 확인한다.
 [functions.resolve-place]
 verify_jwt = true
+
+# 원격과 같은 값을 적어 둔다. config push는 적힌 항목만 바꾼다.
+# 마지막 주소는 Play 앱(Capacitor)의 소셜 로그인 복귀 주소다(docs/CAPACITOR.md).
+[auth]
+site_url = "http://localhost:4200"
+additional_redirect_urls = [
+  "http://localhost:4200",
+  "http://localhost:4200/**",
+  "https://triplo.pages.dev",
+  "https://triplo.pages.dev/**",
+  "dev.pages.triplo.twa://auth/callback",
+]
