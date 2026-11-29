@@ -16,8 +16,8 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // Play에 올린 TWA보다 커야 한다. 올릴 때마다 1씩 올린다(docs/CAPACITOR.md).
-        versionCode 1
-        versionName "0.13.4"
+        versionCode 100
+        versionName "0.14.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
