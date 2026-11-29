@@ -35,12 +35,12 @@
 
 ## 사용자 할 일 (순서대로)
 
-- [ ] **1. 웹 배포.** 이번 변경을 운영 사이트에 배포한다(develop → master 반영과 release). 앱이 배포 사이트를 열기 때문에, 배포하기 전에는 앱의 로그인이 맞춤 탭이 아닌 앱 화면 안에서 열려 구글이 막는다. 웹 사용자에게는 달라지는 점이 없다.
-- [ ] **2. Supabase 복귀 주소 등록.** Supabase 대시보드 > Authentication > URL Configuration > Redirect URLs에 `dev.pages.triplo.twa://auth/callback`을 추가한다. 기존 주소는 지우지 않는다.
-- [ ] **3. 업로드 키 찾기.** `docs/DEVELOPMENT.md`에 기록된 `Desktop/project/claude/triplo-android/` 폴더가 이 PC에 없다(2026-11-28, 사용자 폴더 6단계 깊이까지 검색). 업로드 키 `android.keystore`와 비밀번호 파일을 찾는다. 찾지 못하면 Play Console > 앱 무결성 > 앱 서명 > **업로드 키 재설정 요청**으로 새 키를 등록하고, 그 SHA-256 지문으로 `app/public/.well-known/assetlinks.json`의 업로드 키 지문을 바꿔 웹을 다시 배포한다.
-- [ ] **4. 서명 설정 파일.** `app/android/keystore.properties.example`을 `keystore.properties`로 복사해 키 경로와 비밀번호를 채운다. 커밋하지 않는다(`.gitignore` 등록됨).
-- [ ] **5. versionCode.** Play Console > App bundle 탐색기에서 마지막 TWA의 versionCode를 확인하고, `app/android/app/build.gradle`의 `versionCode`(현재 1)를 그보다 크게 바꾼다.
-- [ ] **6. AAB 만들기.**
+- [x] **1. 웹 배포.** 2026-11-29 v0.14.0으로 배포했다.
+- [x] **2. Supabase 복귀 주소 등록.** 2026-11-29 `supabase/config.toml`의 `[auth]`에 원격과 같은 주소와 `dev.pages.triplo.twa://auth/callback`을 적고 `supabase config push`로 적용했다. 다시 비교한 결과 차이가 0건이다. 카카오 로그인은 Supabase 콜백을 거치므로 카카오 콘솔은 바꾸지 않는다.
+- [ ] **3. 업로드 키 재설정 요청.** 기존 업로드 키는 2026-11-27 바탕화면 정리 때 `triplo-android` 폴더와 함께 지워져 휴지통에도 없다. 2026-11-29 새 업로드 키를 저장소 밖 `Desktop/project/keys/triplo/`에 만들었다(`upload.jks`, 비밀번호는 같은 폴더의 `README.txt`, SHA-256 `31:E2:A9:…:E3:8F`). 이 폴더는 따로 백업한다. Play Console > 앱 무결성 > 앱 서명 > **업로드 키 재설정 요청**에서 같은 폴더의 `upload_certificate.pem`을 올린다. 승인까지 보통 며칠 걸리며, 승인 전에는 새 키로 서명한 AAB를 받지 않는다. `assetlinks.json`의 업로드 키 지문은 이미 새 키로 바꿔 배포했다.
+- [x] **4. 서명 설정 파일.** `app/android/keystore.properties`를 새 키로 만들었다(커밋하지 않음).
+- [x] **5. versionCode.** 마지막 TWA 값을 확인할 수 없어 넉넉하게 100으로 올렸다(versionName 0.14.0). 업로드할 때 더 작다고 거부되면 Play Console > App bundle 탐색기의 값보다 크게 바꾼다.
+- [x] **6. AAB 만들기.** 2026-11-29 새 키로 서명한 AAB를 만들었다. 다시 만들 때는 아래 명령을 쓴다.
   ```powershell
   cd app
   npm run build:android

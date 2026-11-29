@@ -141,9 +141,9 @@ Play 스토어 앱은 배포 사이트를 Chrome으로 띄우는 TWA로 만든�
 진행 순서(사용자 결정, 비공개 테스트 테스터 모집은 마지막에 외주로 진행):
 
 1. Play Console 개발자 계정을 만든다. 개인 계정은 비공개 테스트(테스터 12명, 14일)를 거쳐야 프로덕션을 신청할 수 있다. 수치는 진행할 때 Play Console 기준으로 다시 확인한다.
-2. AAB를 만든다. 2026-10-08 저장소 밖 `Desktop/project/claude/triplo-android/`에서 Bubblewrap 1.24.1(`twa-manifest.json`)로 프로젝트를 만들고 JDK 21·Gradle `bundleRelease`로 빌드한 뒤 업로드 키로 `jarsigner` 서명했다(`app-release-signed.aab`, `jarsigner -verify` 통과). SDK에 `cmdline-tools`가 없어 `bubblewrap build`는 SDK 경로 검사에서 멈추므로 Gradle을 직접 실행한다. 업로드 키 `android.keystore`와 비밀번호 파일 `signing-key-info.txt`는 그 폴더에만 있고 커밋하지 않는다. 다음 버전은 `twa-manifest.json`과 `app/build.gradle`의 `versionCode`를 올려 다시 빌드·서명한다.
+2. AAB를 만든다. 2026-10-08 저장소 밖 `Desktop/project/claude/triplo-android/`에서 Bubblewrap 1.24.1(`twa-manifest.json`)로 프로젝트를 만들고 JDK 21·Gradle `bundleRelease`로 빌드한 뒤 업로드 키로 `jarsigner` 서명했다(`app-release-signed.aab`, `jarsigner -verify` 통과). SDK에 `cmdline-tools`가 없어 `bubblewrap build`는 SDK 경로 검사에서 멈추므로 Gradle을 직접 실행한다. 업로드 키 `android.keystore`와 비밀번호 파일 `signing-key-info.txt`는 그 폴더에만 있었다. 2026-11-27 바탕화면 정리 때 폴더와 함께 지워져 복구할 수 없다. 2026-11-29 새 업로드 키를 만들었다(아래 CAPACITOR.md). 다음 버전은 `twa-manifest.json`과 `app/build.gradle`의 `versionCode`를 올려 다시 빌드·서명한다.
 3. Play Console에 앱을 만들고 AAB를 비공개 테스트 트랙에 올린다.
-4. Play Console > 앱 무결성 > 앱 서명에서 **앱 서명 키**의 SHA-256 지문을 받아 `app/public/.well-known/assetlinks.json`을 만든다. 로컬 설치 시험에는 업로드 키 지문도 함께 넣는다. 지문 없이 빈 파일을 배포하지 않는다. 2026-10-21 두 지문(앱 서명 키 `39:79:F8:…:06:CC`, 업로드 키 `94:14:1F:…:F6:AC`)을 넣어 만들었다.
+4. Play Console > 앱 무결성 > 앱 서명에서 **앱 서명 키**의 SHA-256 지문을 받아 `app/public/.well-known/assetlinks.json`을 만든다. 로컬 설치 시험에는 업로드 키 지문도 함께 넣는다. 지문 없이 빈 파일을 배포하지 않는다. 2026-10-21 두 지문(앱 서명 키 `39:79:F8:…:06:CC`, 업로드 키 `94:14:1F:…:F6:AC`)을 넣어 만들었다. 2026-11-29 업로드 키를 새로 만들어 업로드 키 지문을 `31:E2:A9:…:E3:8F`로 바꿨다.
 
 ```json
 [{
