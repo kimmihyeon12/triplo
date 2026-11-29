@@ -37,7 +37,7 @@
 
 - [x] **1. 웹 배포.** 2026-11-29 v0.14.0으로 배포했다.
 - [x] **2. Supabase 복귀 주소 등록.** 2026-11-29 `supabase/config.toml`의 `[auth]`에 원격과 같은 주소와 `dev.pages.triplo.twa://auth/callback`을 적고 `supabase config push`로 적용했다. 다시 비교한 결과 차이가 0건이다. 카카오 로그인은 Supabase 콜백을 거치므로 카카오 콘솔은 바꾸지 않는다.
-- [ ] **3. 업로드 키 재설정 요청.** 기존 업로드 키는 2026-11-27 바탕화면 정리 때 `triplo-android` 폴더와 함께 지워져 휴지통에도 없다. 2026-11-29 새 업로드 키를 저장소 밖 `Desktop/project/keys/triplo/`에 만들었다(`upload.jks`, 비밀번호는 같은 폴더의 `README.txt`, SHA-256 `31:E2:A9:…:E3:8F`). 이 폴더는 따로 백업한다. Play Console > 앱 무결성 > 앱 서명 > **업로드 키 재설정 요청**에서 같은 폴더의 `upload_certificate.pem`을 올린다. 승인까지 보통 며칠 걸리며, 승인 전에는 새 키로 서명한 AAB를 받지 않는다. `assetlinks.json`의 업로드 키 지문은 이미 새 키로 바꿔 배포했다.
+- [ ] **3. 업로드 키 재설정 요청.** 기존 업로드 키는 2026-11-27 바탕화면 정리 때 `triplo-android` 폴더와 함께 지워져 휴지통에도 없다. 2026-11-29 새 업로드 키를 저장소 밖 `Desktop/project/keys/triplo/`에 만들었다(`upload.jks`, 비밀번호는 같은 폴더의 `README.txt`, SHA-256 `31:E2:A9:…:E3:8F`). 같은 파일을 Google Drive `내 드라이브/백업/트립플로-Play-업로드키/`에 백업했다(2026-11-29, 해시 일치 확인). Play Console > 앱 무결성 > 앱 서명 > **업로드 키 재설정 요청**에서 같은 폴더의 `upload_certificate.pem`을 올린다. 승인까지 보통 며칠 걸리며, 승인 전에는 새 키로 서명한 AAB를 받지 않는다. `assetlinks.json`의 업로드 키 지문은 이미 새 키로 바꿔 배포했다.
 - [x] **4. 서명 설정 파일.** `app/android/keystore.properties`를 새 키로 만들었다(커밋하지 않음).
 - [x] **5. versionCode.** 마지막 TWA 값을 확인할 수 없어 넉넉하게 100으로 올렸다(versionName 0.14.0). 업로드할 때 더 작다고 거부되면 Play Console > App bundle 탐색기의 값보다 크게 바꾼다.
 - [x] **6. AAB 만들기.** 2026-11-29 새 키로 서명한 AAB를 만들었다. 다시 만들 때는 아래 명령을 쓴다.
