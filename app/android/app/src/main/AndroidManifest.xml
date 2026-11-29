@@ -51,4 +51,15 @@
     <!-- 방문 지도·주변 장소 찾기에서 내 위치를 쓴다(WebView geolocation). -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- 일정의 지도 버튼이 네이버·카카오 지도 앱이 설치됐는지 확인한다(Android 11 패키지 공개 범위, core/native-actions.ts). -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="nmap" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="kakaomap" />
+        </intent>
+    </queries>
 </manifest>
