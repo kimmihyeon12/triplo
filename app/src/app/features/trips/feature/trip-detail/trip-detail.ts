@@ -48,7 +48,7 @@ import { dayStayInfo, removeStay } from '../../util/stays';
 import { IconComponent, type IconName } from '../../../../shared/ui/icon/icon';
 import { UiEmptyState } from '../../../../shared/ui/empty-state/empty-state';
 import { PageBar } from '../../../../core/page-bar';
-import { kakaoSearchUrl, mapQuery, naverSearchUrl } from '../../../places/data/map-links';
+import { kakaoQuery, kakaoSearchUrl, mapQuery, naverSearchUrl } from '../../../places/data/map-links';
 import { copyText } from '../../../../core/clipboard';
 import { TripMapComponent } from '../../../places/ui/trip-map/trip-map';
 import { buildDayMap } from '../../util/map-markers';
@@ -362,7 +362,7 @@ export class TripDetailPage {
   }
 
   kakaoUrl(target: MapTarget): string {
-    return kakaoSearchUrl(mapQuery(target.name, target.address));
+    return kakaoSearchUrl(kakaoQuery(target.name, target.address));
   }
 
   /**

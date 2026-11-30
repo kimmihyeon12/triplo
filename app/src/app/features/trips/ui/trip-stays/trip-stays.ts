@@ -7,7 +7,7 @@ import { IconComponent } from '../../../../shared/ui/icon/icon';
 import { UiEmptyState } from '../../../../shared/ui/empty-state/empty-state';
 import { UiRowMenu, type RowMenuItem } from '../../../../shared/ui/row-menu/row-menu';
 import { UiReveal } from '../../../../shared/ui/reveal/reveal';
-import { kakaoSearchUrl, mapQuery, naverSearchUrl } from '../../../places/data/map-links';
+import { kakaoQuery, kakaoSearchUrl, mapQuery, naverSearchUrl } from '../../../places/data/map-links';
 import { copyText } from '../../../../core/clipboard';
 import { formatKoreanDate } from '../../../../shared/util/dates';
 import { RESERVATION_LABEL, type Trip, type AccommodationStay } from '../../model/trip';
@@ -46,7 +46,7 @@ export class TripStays {
   }
 
   kakaoUrl(stay: AccommodationStay): string {
-    return kakaoSearchUrl(mapQuery(stay.name, stay.address));
+    return kakaoSearchUrl(kakaoQuery(stay.name, stay.address));
   }
 
   async copyAddress(stay: AccommodationStay): Promise<void> {

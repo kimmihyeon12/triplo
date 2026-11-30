@@ -23,7 +23,7 @@ import { FormsModule } from '@angular/forms';
 import { IconComponent } from '../../../../shared/ui/icon/icon';
 import { AiPlanStore } from '../../data/ai-plan-store';
 import { AI_PLAN_PROVIDER } from '../../data/ai-plan-provider';
-import { kakaoSearchUrl, mapQuery, naverSearchUrl } from '../../../places/data/map-links';
+import { kakaoQuery, kakaoSearchUrl, mapQuery, naverSearchUrl } from '../../../places/data/map-links';
 import { PLAN_KIND_LABEL } from '../../../trips/model/trip';
 import { EXPENSE_CATEGORIES } from '../../../expenses/model/ledger';
 import { BUDGET_GROUPS } from '../../util/course';
@@ -181,7 +181,7 @@ export class AiPlanFlow {
   }
 
   kakaoLink(name: string, address: string): string {
-    return kakaoSearchUrl(this.mapSearch(name, address));
+    return kakaoSearchUrl(address ? kakaoQuery(name, address) : this.mapSearch(name, address));
   }
 
   /** 주소가 없으면 지역을 앞에 붙인다. 예: '강릉 안목해변' */
