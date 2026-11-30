@@ -10,7 +10,7 @@ import com.getcapacitor.WebViewListener;
 
 public class MainActivity extends BridgeActivity {
     /** 사이트를 늦게 불러와도 스플래시를 이보다 오래 붙잡지 않는다. */
-    private static final long SPLASH_MAX_MS = 4000;
+    private static final long SPLASH_MAX_MS = 8000;
 
     private volatile boolean pageLoaded = false;
 
