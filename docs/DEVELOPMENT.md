@@ -56,6 +56,17 @@ Google·카카오 제공자 로그인 화면 도착까지 확인했다. 실제 �
 
 `master`는 배포 브랜치다. 여기에 푸시하면 호스팅이 자동으로 빌드·배포한다. 개발은 `develop`에서 진행하고, 배포할 준비가 된 뒤에만 `master`로 병합한다. 기능 작업은 `develop`에서 브랜치를 떠서 다시 `develop`으로 합친다.
 
+### 배포 방식 한눈에 보기
+
+| 대상 | 배포 방법 | 언제 |
+| --- | --- | --- |
+| 웹(`https://triplo.pages.dev`) | `master`에 푸시하면 Cloudflare Pages가 자동 배포한다. `develop` 푸시는 배포하지 않는다 | 화면·기능을 고칠 때마다 |
+| Android 앱(Capacitor) | 앱은 배포 사이트를 직접 연다(`capacitor.config.ts`의 `server.url`). 그래서 웹을 배포하면 앱에도 바로 반영되고 스토어에 다시 올리지 않는다 | 웹 배포와 같음 |
+| Android 앱 AAB | `versionCode`를 올려 직접 빌드하고 Play Console에 수동으로 올린다. 명령은 [CAPACITOR.md](CAPACITOR.md) | 네이티브가 바뀔 때만: 플러그인 추가, `AndroidManifest.xml`·권한·아이콘 변경, Capacitor 업그레이드 |
+| Supabase 함수·DB | 푸시로 배포되지 않는다. `npx supabase functions deploy <함수> --project-ref wslqgfetdwcmqeztixvs` 등을 직접 실행한다 | 서버 함수·DB를 바꿀 때 |
+
+새 플러그인을 부르는 웹 코드는 그 플러그인이 없는 예전 앱에서 동작하지 않는다. 앱을 먼저 갱신한 뒤 웹을 배포하거나, 플러그인이 없을 때를 처리한다.
+
 ### 배포 버전
 
 배포할 때마다 `master`에 태그를 붙인다. 태그가 없으면 지금 올라가 있는 것이 어느 시점의 코드인지 알 수 없어, 고친 내용이 실제로 반영됐는지 매번 짐작하게 된다.
